@@ -9,6 +9,7 @@ import app.kurumi.core.model.MediaItemWithSeasons
 import app.kurumi.core.model.MediaType
 import app.kurumi.core.model.SeasonGroup
 import app.kurumi.core.model.SubtitleTrackRef
+import app.kurumi.core.model.WatchProgress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -53,11 +54,20 @@ class RoomLibraryLocalDataSource(
             }
         }
 
+    override fun observeWatchProgress(): Flow<Map<String, WatchProgress>> =
+        dao.observeWatchProgress().map { list ->
+            list.associate { it.driveFileId to it.toDomain() }
+        }
+
     override suspend fun getSections(): List<LibrarySection> =
         dao.getSections().map { it.toDomain() }
 
     override suspend fun upsertSection(section: LibrarySection) {
         dao.upsertSection(section.toEntity())
+    }
+
+    override suspend fun updateSectionChangesToken(folderId: String, changesToken: String?, scannedAt: Long) {
+        dao.updateSectionScannedAt(folderId, scannedAt, changesToken)
     }
 
     override suspend fun removeSection(folderId: String) {
@@ -71,6 +81,18 @@ class RoomLibraryLocalDataSource(
             item = entity.toDomain(),
             seasons = groupSeasons(episodes),
         )
+    }
+
+    override suspend fun findItemByDriveFileId(driveFileId: String): MediaItemWithSeasons? {
+        dao.getItemByDriveFileId(driveFileId)?.let { itemEntity ->
+            val episodes = dao.getEpisodesForItem(itemEntity.id).map { it.toDomain() }
+            return MediaItemWithSeasons(
+                item = itemEntity.toDomain(),
+                seasons = groupSeasons(episodes),
+            )
+        }
+        val epEntity = dao.getEpisodeByDriveFileId(driveFileId) ?: return null
+        return getItemWithSeasons(epEntity.mediaItemId)
     }
 
     override suspend fun getUnmatchedItems(): List<MediaItemWithSeasons> =
@@ -94,13 +116,26 @@ class RoomLibraryLocalDataSource(
         items: List<MediaItem>,
         episodes: List<EpisodeItem>,
         scannedAt: Long,
+        changesStartPageToken: String?,
     ) {
         dao.replaceSectionContent(
             sectionFolderId = sectionFolderId,
             items = items.map { it.toEntity() },
             episodes = episodes.map { it.toEntity() },
             scannedAt = scannedAt,
+            changesStartPageToken = changesStartPageToken,
         )
+    }
+
+    override suspend fun getWatchProgress(driveFileId: String): WatchProgress? =
+        dao.getWatchProgress(driveFileId)?.toDomain()
+
+    override suspend fun upsertWatchProgress(progress: WatchProgress) {
+        dao.upsertWatchProgress(progress.toEntity())
+    }
+
+    override suspend fun deleteWatchProgressForItem(mediaItemId: String) {
+        dao.deleteWatchProgressForItem(mediaItemId)
     }
 
     private fun groupSeasons(episodes: List<EpisodeItem>): List<SeasonGroup> =
@@ -224,5 +259,23 @@ class RoomLibraryLocalDataSource(
         stillUrl = stillUrl,
         overview = overview,
         runtimeMinutes = runtimeMinutes,
+    )
+
+    private fun WatchProgressEntity.toDomain() = WatchProgress(
+        driveFileId = driveFileId,
+        mediaItemId = mediaItemId,
+        positionMs = positionMs,
+        durationMs = durationMs,
+        completed = completed,
+        updatedAt = updatedAt,
+    )
+
+    private fun WatchProgress.toEntity() = WatchProgressEntity(
+        driveFileId = driveFileId,
+        mediaItemId = mediaItemId,
+        positionMs = positionMs,
+        durationMs = durationMs,
+        completed = completed,
+        updatedAt = updatedAt,
     )
 }

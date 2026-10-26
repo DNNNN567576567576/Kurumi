@@ -30,6 +30,11 @@ class PrefsLibrarySettings(
     )
     override val metadataLanguage: StateFlow<String> = _metadataLanguage.asStateFlow()
 
+    private val _imageCacheLimitMb = MutableStateFlow(
+        prefs.getInt(KEY_IMAGE_CACHE_MB, 250).coerceIn(50, 2000),
+    )
+    override val imageCacheLimitMb: StateFlow<Int> = _imageCacheLimitMb.asStateFlow()
+
     override fun setPickedFolder(folder: FolderRef?) {
         prefs.edit().apply {
             if (folder == null) remove(KEY_PICKED) else putString(KEY_PICKED, Json.encodeToString(FolderRef.serializer(), folder))
@@ -49,9 +54,16 @@ class PrefsLibrarySettings(
         _metadataLanguage.value = trimmed
     }
 
+    override fun setImageCacheLimitMb(limitMb: Int) {
+        val clamped = limitMb.coerceIn(50, 2000)
+        prefs.edit().putInt(KEY_IMAGE_CACHE_MB, clamped).apply()
+        _imageCacheLimitMb.value = clamped
+    }
+
     private companion object {
         const val KEY_PICKED = "picked_folder"
         const val KEY_TMDB_TOKEN = "tmdb_token"
         const val KEY_METADATA_LANG = "metadata_lang"
+        const val KEY_IMAGE_CACHE_MB = "image_cache_mb"
     }
 }

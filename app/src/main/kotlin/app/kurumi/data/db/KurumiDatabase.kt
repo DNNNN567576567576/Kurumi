@@ -102,8 +102,11 @@ interface LibraryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSection(section: SectionEntity)
 
-    @Query("UPDATE library_sections SET lastScannedAt = :scannedAt WHERE folderId = :folderId")
-    suspend fun updateSectionScannedAt(folderId: String, scannedAt: Long)
+    @Query("UPDATE library_sections SET lastScannedAt = :scannedAt, changesStartPageToken = COALESCE(:changesStartPageToken, changesStartPageToken) WHERE folderId = :folderId")
+    suspend fun updateSectionScannedAt(folderId: String, scannedAt: Long, changesStartPageToken: String? = null)
+
+    @Query("UPDATE library_sections SET changesStartPageToken = :changesStartPageToken WHERE folderId = :folderId")
+    suspend fun updateSectionChangesToken(folderId: String, changesStartPageToken: String?)
 
     @Query("DELETE FROM library_sections WHERE folderId = :folderId")
     suspend fun deleteSection(folderId: String)
@@ -119,6 +122,24 @@ interface LibraryDao {
 
     @Query("SELECT * FROM media_items WHERE id = :itemId LIMIT 1")
     suspend fun getItemById(itemId: String): MediaItemEntity?
+
+    @Query("SELECT * FROM media_items WHERE driveFileId = :driveFileId LIMIT 1")
+    suspend fun getItemByDriveFileId(driveFileId: String): MediaItemEntity?
+
+    @Query("SELECT * FROM episodes WHERE driveFileId = :driveFileId LIMIT 1")
+    suspend fun getEpisodeByDriveFileId(driveFileId: String): EpisodeEntity?
+
+    @Query("SELECT * FROM watch_progress ORDER BY updatedAt DESC")
+    fun observeWatchProgress(): Flow<List<WatchProgressEntity>>
+
+    @Query("SELECT * FROM watch_progress WHERE driveFileId = :driveFileId LIMIT 1")
+    suspend fun getWatchProgress(driveFileId: String): WatchProgressEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWatchProgress(progress: WatchProgressEntity)
+
+    @Query("DELETE FROM watch_progress WHERE mediaItemId = :mediaItemId")
+    suspend fun deleteWatchProgressForItem(mediaItemId: String)
 
     @Query("SELECT * FROM media_items WHERE posterUrl IS NULL AND matchLocked = 0")
     suspend fun getUnmatchedItems(): List<MediaItemEntity>
@@ -164,6 +185,7 @@ interface LibraryDao {
         items: List<MediaItemEntity>,
         episodes: List<EpisodeEntity>,
         scannedAt: Long,
+        changesStartPageToken: String? = null,
     ) {
         val existingById = getItemsForSection(sectionFolderId).associateBy { it.id }
         val existingEpisodesById = existingById.keys.flatMap { getEpisodesForItem(it) }.associateBy { it.driveFileId }
@@ -209,7 +231,7 @@ interface LibraryDao {
         deleteItemsForSection(sectionFolderId)
         insertItems(mergedItems)
         insertEpisodes(mergedEpisodes)
-        updateSectionScannedAt(sectionFolderId, scannedAt)
+        updateSectionScannedAt(sectionFolderId, scannedAt, changesStartPageToken)
     }
 
     @Transaction

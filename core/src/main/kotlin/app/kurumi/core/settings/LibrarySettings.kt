@@ -20,7 +20,11 @@ interface LibrarySettings {
     /** TMDB metadata language tag (e.g. "en-US", "ja-JP", "ka-GE"). */
     val metadataLanguage: StateFlow<String>
 
+    /** Maximum disk cache size in MB for posters, backdrops, and episode stills. */
+    val imageCacheLimitMb: StateFlow<Int>
+
     fun setPickedFolder(folder: FolderRef?)
     fun setTmdbToken(token: String)
     fun setMetadataLanguage(language: String)
+    fun setImageCacheLimitMb(limitMb: Int)
 }

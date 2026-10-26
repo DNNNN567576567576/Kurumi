@@ -11,6 +11,7 @@ import app.kurumi.core.model.MediaItem
 import app.kurumi.core.model.MediaItemWithSeasons
 import app.kurumi.core.model.MediaType
 import app.kurumi.core.model.SeasonGroup
+import app.kurumi.core.model.WatchProgress
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -31,6 +32,7 @@ private class FakeLibraryLocalDataSource : LibraryLocalDataSource {
     private val itemsBySection = mutableMapOf<String, List<MediaItem>>()
     private val episodesBySection = mutableMapOf<String, List<EpisodeItem>>()
     private val itemsFlow = MutableStateFlow<List<MediaItemWithSeasons>>(emptyList())
+    private val progressFlow = MutableStateFlow<Map<String, WatchProgress>>(emptyMap())
 
     override fun observeSections(): Flow<List<LibrarySection>> = sectionsFlow
 
@@ -42,6 +44,8 @@ private class FakeLibraryLocalDataSource : LibraryLocalDataSource {
     override fun observeItemWithSeasons(itemId: String): Flow<MediaItemWithSeasons?> =
         itemsFlow.map { list -> list.find { it.item.id == itemId } }
 
+    override fun observeWatchProgress(): Flow<Map<String, WatchProgress>> = progressFlow
+
     override suspend fun getSections(): List<LibrarySection> = sectionsFlow.value
 
     override suspend fun upsertSection(section: LibrarySection) {
@@ -49,6 +53,12 @@ private class FakeLibraryLocalDataSource : LibraryLocalDataSource {
         val idx = current.indexOfFirst { it.folderId == section.folderId }
         if (idx >= 0) current[idx] = section else current += section
         sectionsFlow.value = current
+    }
+
+    override suspend fun updateSectionChangesToken(folderId: String, changesToken: String?, scannedAt: Long) {
+        sectionsFlow.value = sectionsFlow.value.map {
+            if (it.folderId == folderId) it.copy(changesStartPageToken = changesToken, lastScannedAt = scannedAt) else it
+        }
     }
 
     override suspend fun removeSection(folderId: String) {
@@ -60,6 +70,15 @@ private class FakeLibraryLocalDataSource : LibraryLocalDataSource {
 
     override suspend fun getItemWithSeasons(itemId: String): MediaItemWithSeasons? =
         itemsFlow.value.find { it.item.id == itemId }
+
+    override suspend fun findItemByDriveFileId(driveFileId: String): MediaItemWithSeasons? {
+        itemsFlow.value.find { it.item.driveFileId == driveFileId }?.let { return it }
+        for (entry in itemsFlow.value) {
+            val ep = entry.seasons.flatMap { it.episodes }.find { it.driveFileId == driveFileId }
+            if (ep != null) return entry
+        }
+        return null
+    }
 
     override suspend fun getUnmatchedItems(): List<MediaItemWithSeasons> =
         itemsFlow.value.filter { it.item.posterUrl == null && !it.item.matchLocked }
@@ -77,13 +96,32 @@ private class FakeLibraryLocalDataSource : LibraryLocalDataSource {
         items: List<MediaItem>,
         episodes: List<EpisodeItem>,
         scannedAt: Long,
+        changesStartPageToken: String?,
     ) {
         itemsBySection[sectionFolderId] = items
         episodesBySection[sectionFolderId] = episodes
         sectionsFlow.value = sectionsFlow.value.map {
-            if (it.folderId == sectionFolderId) it.copy(lastScannedAt = scannedAt) else it
+            if (it.folderId == sectionFolderId) {
+                it.copy(
+                    lastScannedAt = scannedAt,
+                    changesStartPageToken = changesStartPageToken ?: it.changesStartPageToken,
+                )
+            } else {
+                it
+            }
         }
         rebuild()
+    }
+
+    override suspend fun getWatchProgress(driveFileId: String): WatchProgress? =
+        progressFlow.value[driveFileId]
+
+    override suspend fun upsertWatchProgress(progress: WatchProgress) {
+        progressFlow.value = progressFlow.value + (progress.driveFileId to progress)
+    }
+
+    override suspend fun deleteWatchProgressForItem(mediaItemId: String) {
+        progressFlow.value = progressFlow.value.filterValues { it.mediaItemId != mediaItemId }
     }
 
     private fun rebuild() {
@@ -196,5 +234,60 @@ class LibraryRepositoryTest {
         assertTrue(!items.first().item.isSeries)
         assertEquals("1917", items.first().item.title)
         assertEquals(2019, items.first().item.year)
+    }
+
+    @Test
+    fun `watch progress tracks continue watching and resolves next episode playback context`() = runTest {
+        val engine = MockEngine { request ->
+            val q = request.url.parameters["q"].orEmpty()
+            val body = when {
+                request.url.encodedPath.endsWith("/changes/startPageToken") -> """{"startPageToken":"tok-100"}"""
+                q.contains("name = 'Kurumi'") -> """{"files":[
+                    {"id":"kurumi-root","name":"Kurumi","mimeType":"application/vnd.google-apps.folder"}
+                ]}"""
+                q.startsWith("'kurumi-root' in parents") -> """{"files":[
+                    {"id":"sec-anime","name":"Anime","mimeType":"application/vnd.google-apps.folder"}
+                ]}"""
+                q.startsWith("'sec-anime' in parents") -> """{"files":[
+                    {"id":"show-frieren","name":"Sousou no Frieren","mimeType":"application/vnd.google-apps.folder"}
+                ]}"""
+                q.startsWith("'show-frieren' in parents") -> """{"files":[
+                    {"id":"ep-1","name":"[SubsPlease] Sousou no Frieren - 01 (1080p) [A1B2C3D4].mkv","mimeType":"video/x-matroska"},
+                    {"id":"ep-2","name":"[SubsPlease] Sousou no Frieren - 02 (1080p) [B2C3D4E5].mkv","mimeType":"video/x-matroska"}
+                ]}"""
+                else -> """{"files":[]}"""
+            }
+            respond(body, HttpStatusCode.OK, jsonHeaders)
+        }
+
+        val drive = DriveApi(
+            HttpClient(engine),
+            DriveCallExecutor(FakeTokenProvider(), RetryPolicy(jitterMs = 0), sleep = {}),
+        )
+        val local = FakeLibraryLocalDataSource()
+        val repo = LibraryRepository(drive = drive, local = local, defaultRootFolderName = "Kurumi", clock = { 50000L })
+
+        repo.scanAll()
+
+        val showId = repo.observeLibrary().first().first().item.id
+
+        // Save in-progress watch on episode 1 (40% complete)
+        repo.saveWatchProgress(driveFileId = "ep-1", mediaItemId = showId, positionMs = 400_000L, durationMs = 1_000_000L)
+
+        val cwInProgress = repo.observeContinueWatching().first()
+        assertEquals(1, cwInProgress.size)
+        assertEquals("ep-1", cwInProgress.first().playFileId)
+        assertEquals(0.4f, cwInProgress.first().progress.fraction, 0.01f)
+
+        val ctx1 = repo.getPlaybackContext("ep-1", "Fallback")
+        assertEquals(400_000L, ctx1.resumePositionMs)
+        assertEquals("ep-2", ctx1.nextEpisode?.driveFileId)
+
+        // Complete episode 1 (95% complete -> auto-promotes ep-2 in Continue Watching)
+        repo.saveWatchProgress(driveFileId = "ep-1", mediaItemId = showId, positionMs = 950_000L, durationMs = 1_000_000L)
+        val cwNextUp = repo.observeContinueWatching().first()
+        assertEquals(1, cwNextUp.size)
+        assertEquals("ep-2", cwNextUp.first().playFileId)
+        assertEquals(0f, cwNextUp.first().progress.fraction, 0.01f)
     }
 }

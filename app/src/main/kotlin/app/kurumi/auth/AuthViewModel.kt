@@ -20,4 +20,8 @@ class AuthViewModel(private val auth: GoogleDriveAuth) : ViewModel() {
     fun onConsentResult(data: Intent?) {
         viewModelScope.launch { auth.onConsentResult(data) }
     }
+
+    fun signOut() {
+        viewModelScope.launch { auth.signOut() }
+    }
 }

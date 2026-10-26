@@ -94,6 +94,19 @@ class GoogleDriveAuth(private val context: Context) : TokenProvider {
         return token
     }
 
+    /** Clears the local token cache and forces account/consent resolution when requested. */
+    suspend fun signOut() {
+        mutex.withLock {
+            val token = cachedToken
+            if (token != null) {
+                withContext(Dispatchers.IO) { runCatching { GoogleAuthUtil.clearToken(context, token) } }
+            }
+            cachedToken = null
+            cachedAt = 0
+            _state.value = AuthState.NeedsSignIn(null)
+        }
+    }
+
     companion object {
         const val DRIVE_READONLY = "https://www.googleapis.com/auth/drive.readonly"
         /** Access tokens live 60 min; re-ask Play services (cheap, local) after 45. */

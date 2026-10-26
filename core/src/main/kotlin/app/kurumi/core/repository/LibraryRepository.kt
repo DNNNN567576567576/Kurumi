@@ -5,13 +5,16 @@ import app.kurumi.core.drive.DriveApi
 import app.kurumi.core.drive.DriveErrors
 import app.kurumi.core.metadata.MetadataCandidate
 import app.kurumi.core.metadata.MetadataService
+import app.kurumi.core.model.ContinueWatchingEntry
 import app.kurumi.core.model.DriveItem
 import app.kurumi.core.model.EpisodeItem
 import app.kurumi.core.model.LibrarySection
 import app.kurumi.core.model.MediaItem
 import app.kurumi.core.model.MediaItemWithSeasons
 import app.kurumi.core.model.MediaType
+import app.kurumi.core.model.PlaybackContext
 import app.kurumi.core.model.SubtitleTrackRef
+import app.kurumi.core.model.WatchProgress
 import app.kurumi.core.parser.FilenameParser
 import app.kurumi.core.parser.ParsedMedia
 import kotlinx.coroutines.CancellationException
@@ -19,8 +22,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.Locale
 
 sealed interface ScanState {
     data object Idle : ScanState
@@ -38,8 +43,9 @@ sealed interface ScanState {
 }
 
 /**
- * Coordinates library section management, recursive Drive crawling, filename parsing,
- * sidecar subtitle pairing, metadata enrichment, manual match overrides, and local DB storage.
+ * Coordinates library section management, recursive Drive crawling, incremental Changes API
+ * updates, filename parsing, sidecar subtitle pairing, metadata enrichment, manual match overrides,
+ * and watch progress tracking.
  */
 class LibraryRepository(
     private val drive: DriveApi,
@@ -60,6 +66,61 @@ class LibraryRepository(
     fun observeItem(itemId: String): Flow<MediaItemWithSeasons?> =
         local.observeItemWithSeasons(itemId)
 
+    fun observeWatchProgress(): Flow<Map<String, WatchProgress>> =
+        local.observeWatchProgress()
+
+    /**
+     * Observes the ordered "Continue Watching" row:
+     * includes in-progress movies and the most recently watched episode of each series
+     * (either in-progress, or the next episode if the last watched episode was completed!).
+     */
+    fun observeContinueWatching(): Flow<List<ContinueWatchingEntry>> =
+        combine(local.observeItemsWithSeasons(null), local.observeWatchProgress()) { allItems, progressMap ->
+            val entries = mutableListOf<Pair<Long, ContinueWatchingEntry>>()
+            for (entry in allItems) {
+                val item = entry.item
+                if (!item.isSeries) {
+                    val fileId = item.driveFileId ?: continue
+                    val prog = progressMap[fileId] ?: continue
+                    if (!prog.completed && prog.positionMs > 15_000L) {
+                        entries += prog.updatedAt to ContinueWatchingEntry(item = item, episode = null, progress = prog)
+                    }
+                } else {
+                    val eps = entry.allEpisodes
+                    val watchedEps = eps.mapNotNull { ep -> progressMap[ep.driveFileId]?.let { ep to it } }
+                    if (watchedEps.isEmpty()) continue
+                    val (latestEp, latestProg) = watchedEps.maxBy { it.second.updatedAt }
+                    if (!latestProg.completed && latestProg.positionMs > 15_000L) {
+                        entries += latestProg.updatedAt to ContinueWatchingEntry(
+                            item = item,
+                            episode = latestEp,
+                            progress = latestProg,
+                        )
+                    } else if (latestProg.completed) {
+                        // Offer the very next episode in the series as "Up Next" in Continue Watching!
+                        val idx = eps.indexOfFirst { it.driveFileId == latestEp.driveFileId }
+                        val nextEp = eps.getOrNull(idx + 1)
+                        val nextProg = nextEp?.let { progressMap[it.driveFileId] }
+                        if (nextEp != null && nextProg?.completed != true) {
+                            entries += latestProg.updatedAt to ContinueWatchingEntry(
+                                item = item,
+                                episode = nextEp,
+                                progress = nextProg ?: WatchProgress(
+                                    driveFileId = nextEp.driveFileId,
+                                    mediaItemId = item.id,
+                                    positionMs = 0L,
+                                    durationMs = 0L,
+                                    completed = false,
+                                    updatedAt = latestProg.updatedAt,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+            entries.sortedByDescending { it.first }.map { it.second }
+        }
+
     suspend fun addOrUpdateSection(folderId: String, name: String, type: MediaType) {
         val existing = local.getSections().find { it.folderId == folderId }
         local.upsertSection(
@@ -77,13 +138,6 @@ class LibraryRepository(
         local.removeSection(folderId)
     }
 
-    /**
-     * Inspects `My Drive/<defaultRootFolderName>` (e.g. `My Drive/Kurumi`).
-     * - If it contains standard subfolders (`Movies`, `TV Shows`, `Anime`, `Cartoons`),
-     *   registers each as a typed [LibrarySection].
-     * - If it contains videos directly (or no typed subfolders yet), registers `Kurumi`
-     *   itself so files placed straight in `G:\My Drive\Kurumi` work out of the box.
-     */
     suspend fun ensureDefaultSections(): List<LibrarySection> {
         val current = local.getSections()
         if (current.isNotEmpty()) return current
@@ -114,15 +168,64 @@ class LibraryRepository(
         return local.getSections()
     }
 
-    /** Scans all configured sections and enriches missing metadata. */
+    /**
+     * Incremental sync using the Drive Changes API (`changes.list`) when sections already
+     * have a `changesStartPageToken`, falling back to a full crawl for new sections or
+     * when Drive reports file changes.
+     */
+    suspend fun syncIncremental() {
+        scanMutex.withLock {
+            try {
+                val sections = ensureDefaultSections()
+                if (sections.isEmpty()) return
+
+                val allSectionIds = sections.map { it.folderId }.toSet()
+                val token = sections.firstNotNullOfOrNull { it.changesStartPageToken }
+                val allScannedOnce = sections.all { it.lastScannedAt != null && it.changesStartPageToken != null }
+
+                if (allScannedOnce && token != null) {
+                    val changes = runCatching { drive.listChanges(token) }.getOrNull()
+                    if (changes != null && !changes.hasChanges) {
+                        val now = clock()
+                        for (sec in sections) {
+                            local.updateSectionChangesToken(sec.folderId, changes.newStartPageToken, now)
+                        }
+                        enrichUnmatchedInternal()
+                        _scanState.value = ScanState.Idle
+                        return
+                    }
+                }
+
+                val newStartToken = runCatching { drive.getChangesStartPageToken() }.getOrNull()
+                for (section in sections) {
+                    scanSectionInternal(
+                        section = section,
+                        skipSubfolderIds = allSectionIds - section.folderId,
+                        changesStartPageToken = newStartToken,
+                    )
+                }
+                enrichUnmatchedInternal()
+                _scanState.value = ScanState.Idle
+            } catch (e: CancellationException) {
+                _scanState.value = ScanState.Idle
+                throw e
+            } catch (t: Throwable) {
+                _scanState.value = ScanState.Error(DriveErrors.userMessage(t))
+            }
+        }
+    }
+
+    /** Forces a full recursive crawl of all configured sections and enriches missing metadata. */
     suspend fun scanAll() {
         scanMutex.withLock {
             try {
                 val sections = ensureDefaultSections()
+                val newStartToken = runCatching { drive.getChangesStartPageToken() }.getOrNull()
                 for (section in sections) {
                     scanSectionInternal(
                         section = section,
                         skipSubfolderIds = sections.map { it.folderId }.toSet() - section.folderId,
+                        changesStartPageToken = newStartToken,
                     )
                 }
                 enrichUnmatchedInternal()
@@ -143,7 +246,8 @@ class LibraryRepository(
                 val allSections = local.getSections()
                 val section = allSections.find { it.folderId == folderId } ?: return
                 val otherSectionIds = allSections.map { it.folderId }.toSet() - folderId
-                scanSectionInternal(section, skipSubfolderIds = otherSectionIds)
+                val newStartToken = runCatching { drive.getChangesStartPageToken() }.getOrNull()
+                scanSectionInternal(section, skipSubfolderIds = otherSectionIds, changesStartPageToken = newStartToken)
                 enrichUnmatchedInternal()
                 _scanState.value = ScanState.Idle
             } catch (e: CancellationException) {
@@ -220,6 +324,152 @@ class LibraryRepository(
         local.updateItemAndEpisodes(cleared, resetEpisodes)
     }
 
+    /** Resolves resume position, sidecar subtitles, and next episode for [driveFileId]. */
+    suspend fun getPlaybackContext(driveFileId: String, fallbackTitle: String): PlaybackContext {
+        val entry = local.findItemByDriveFileId(driveFileId)
+        val existingProgress = local.getWatchProgress(driveFileId)
+        val resumePos = if (existingProgress != null && !existingProgress.completed) {
+            existingProgress.positionMs
+        } else {
+            0L
+        }
+
+        if (entry == null) {
+            return PlaybackContext(
+                driveFileId = driveFileId,
+                mediaItemId = "movie:$driveFileId",
+                displayTitle = fallbackTitle,
+                resumePositionMs = resumePos,
+                sidecarSubtitles = emptyList(),
+                nextEpisode = null,
+                nextEpisodeDisplayTitle = null,
+            )
+        }
+
+        val item = entry.item
+        if (!item.isSeries) {
+            val title = buildString {
+                append(item.title)
+                item.year?.let { append(" ($it)") }
+            }
+            return PlaybackContext(
+                driveFileId = driveFileId,
+                mediaItemId = item.id,
+                displayTitle = title.ifBlank { fallbackTitle },
+                resumePositionMs = resumePos,
+                sidecarSubtitles = item.sidecarSubtitles,
+                nextEpisode = null,
+                nextEpisodeDisplayTitle = null,
+            )
+        }
+
+        val allEps = entry.allEpisodes
+        val idx = allEps.indexOfFirst { it.driveFileId == driveFileId }
+        val currentEp = allEps.getOrNull(idx)
+        val nextEp = if (idx >= 0) allEps.getOrNull(idx + 1) else null
+
+        val epTitle = if (currentEp != null) {
+            "${item.title} · S%02dE%02d · %s".format(
+                Locale.US,
+                currentEp.seasonNumber,
+                currentEp.episodeNumber,
+                currentEp.title,
+            )
+        } else {
+            fallbackTitle
+        }
+
+        val nextTitle = nextEp?.let {
+            "${item.title} · S%02dE%02d · %s".format(
+                Locale.US,
+                it.seasonNumber,
+                it.episodeNumber,
+                it.title,
+            )
+        }
+
+        return PlaybackContext(
+            driveFileId = driveFileId,
+            mediaItemId = item.id,
+            displayTitle = epTitle,
+            resumePositionMs = resumePos,
+            sidecarSubtitles = currentEp?.sidecarSubtitles.orEmpty(),
+            nextEpisode = nextEp,
+            nextEpisodeDisplayTitle = nextTitle,
+        )
+    }
+
+    /** Saves playback progress (called every 10s during playback and on pause/stop). */
+    suspend fun saveWatchProgress(
+        driveFileId: String,
+        mediaItemId: String,
+        positionMs: Long,
+        durationMs: Long,
+    ) {
+        if (durationMs <= 0L && positionMs <= 0L) return
+        val completed = durationMs > 0L && positionMs.toDouble() / durationMs.toDouble() >= COMPLETED_THRESHOLD
+        local.upsertWatchProgress(
+            WatchProgress(
+                driveFileId = driveFileId,
+                mediaItemId = mediaItemId,
+                positionMs = positionMs.coerceAtLeast(0L),
+                durationMs = durationMs.coerceAtLeast(0L),
+                completed = completed,
+                updatedAt = clock(),
+            ),
+        )
+    }
+
+    /** Marks a movie or an entire series (or single episode) watched or unwatched. */
+    suspend fun setItemWatched(itemId: String, watched: Boolean) {
+        if (!watched) {
+            local.deleteWatchProgressForItem(itemId)
+            return
+        }
+        val entry = local.getItemWithSeasons(itemId) ?: return
+        val now = clock()
+        if (!entry.item.isSeries) {
+            val fileId = entry.item.driveFileId ?: return
+            local.upsertWatchProgress(
+                WatchProgress(
+                    driveFileId = fileId,
+                    mediaItemId = itemId,
+                    positionMs = 100_000L,
+                    durationMs = 100_000L,
+                    completed = true,
+                    updatedAt = now,
+                ),
+            )
+        } else {
+            for (ep in entry.allEpisodes) {
+                local.upsertWatchProgress(
+                    WatchProgress(
+                        driveFileId = ep.driveFileId,
+                        mediaItemId = itemId,
+                        positionMs = 100_000L,
+                        durationMs = 100_000L,
+                        completed = true,
+                        updatedAt = now,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun setEpisodeWatched(ep: EpisodeItem, watched: Boolean) {
+        val now = clock()
+        local.upsertWatchProgress(
+            WatchProgress(
+                driveFileId = ep.driveFileId,
+                mediaItemId = ep.mediaItemId,
+                positionMs = if (watched) 100_000L else 0L,
+                durationMs = if (watched) 100_000L else 0L,
+                completed = watched,
+                updatedAt = now,
+            ),
+        )
+    }
+
     private suspend fun enrichUnmatchedInternal() {
         val svc = metadata ?: return
         val unmatched = local.getUnmatchedItems()
@@ -244,6 +494,7 @@ class LibraryRepository(
     private suspend fun scanSectionInternal(
         section: LibrarySection,
         skipSubfolderIds: Set<String>,
+        changesStartPageToken: String? = null,
     ) {
         var foldersVisited = 0
         var videosFound = 0
@@ -301,6 +552,7 @@ class LibraryRepository(
             items = items,
             episodes = episodes,
             scannedAt = now,
+            changesStartPageToken = changesStartPageToken,
         )
     }
 
@@ -397,6 +649,8 @@ class LibraryRepository(
     }
 
     companion object {
+        private const val COMPLETED_THRESHOLD = 0.92
+
         fun inferMediaTypeFromFolderName(name: String): MediaType? = when (name.trim().lowercase()) {
             "movies", "movie", "films", "film" -> MediaType.MOVIE
             "tv shows", "tv show", "tv", "series", "shows", "show" -> MediaType.TV_SHOW

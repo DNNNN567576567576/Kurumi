@@ -1,6 +1,7 @@
 package app.kurumi.core.model
 
 import kotlinx.serialization.Serializable
+import java.util.Locale
 
 /** Sidecar subtitle (.srt/.ass/.ssa/.vtt) living in the same Drive folder as a video file. */
 @Serializable
@@ -85,4 +86,69 @@ data class MediaItemWithSeasons(
 ) {
     val seasonCount: Int get() = seasons.size
     val episodeCount: Int get() = seasons.sumOf { it.episodes.size }
+    val allEpisodes: List<EpisodeItem> get() = seasons.flatMap { it.episodes }
 }
+
+/**
+ * Local watch progress per Drive video file.
+ * Serializable so syncing a JSON snapshot to Drive's `appDataFolder` later is drop-in.
+ */
+@Serializable
+data class WatchProgress(
+    val driveFileId: String,
+    val mediaItemId: String,
+    val positionMs: Long,
+    val durationMs: Long,
+    val completed: Boolean,
+    val updatedAt: Long,
+) {
+    val fraction: Float
+        get() = if (durationMs > 0) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+}
+
+/** Resolved entry for the Home "Continue Watching" row. */
+data class ContinueWatchingEntry(
+    val item: MediaItem,
+    val episode: EpisodeItem?,
+    val progress: WatchProgress,
+) {
+    val playFileId: String
+        get() = episode?.driveFileId ?: item.driveFileId.orEmpty()
+
+    val playTitle: String
+        get() = if (episode != null) {
+            "${item.title} · S%02dE%02d · %s".format(
+                Locale.US,
+                episode.seasonNumber,
+                episode.episodeNumber,
+                episode.title,
+            )
+        } else {
+            buildString {
+                append(item.title)
+                item.year?.let { append(" ($it)") }
+            }
+        }
+
+    val cardSubtitle: String
+        get() = if (episode != null) {
+            "S%02dE%02d · %s".format(Locale.US, episode.seasonNumber, episode.episodeNumber, episode.title)
+        } else {
+            val remainingMin = ((progress.durationMs - progress.positionMs).coerceAtLeast(0L) / 60_000L).toInt()
+            if (remainingMin > 0) "${remainingMin}m left" else (item.year?.toString().orEmpty())
+        }
+
+    val imageUrl: String?
+        get() = episode?.stillUrl ?: item.backdropUrl ?: item.posterUrl
+}
+
+/** Context passed to the video player for resume, sidecar subtitles, and next-episode auto-play. */
+data class PlaybackContext(
+    val driveFileId: String,
+    val mediaItemId: String,
+    val displayTitle: String,
+    val resumePositionMs: Long,
+    val sidecarSubtitles: List<SubtitleTrackRef>,
+    val nextEpisode: EpisodeItem?,
+    val nextEpisodeDisplayTitle: String?,
+)

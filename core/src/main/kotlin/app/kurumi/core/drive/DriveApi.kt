@@ -16,6 +16,14 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.Json
 
+data class DriveChangesBatch(
+    val newStartPageToken: String,
+    val changedFileIds: Set<String>,
+    val removedFileIds: Set<String>,
+) {
+    val hasChanges: Boolean get() = changedFileIds.isNotEmpty() || removedFileIds.isNotEmpty()
+}
+
 /**
  * Minimal Drive REST v3 client (read-only) built on Ktor.
  *
@@ -79,13 +87,63 @@ class DriveApi(
 
     suspend fun getFile(fileId: String): DriveItem {
         val dto: FileDto = call { token ->
-            client.get("$BASE/files/${fileId}") {
+            client.get("$BASE/files/$fileId") {
                 header(HttpHeaders.Authorization, "Bearer $token")
                 parameter("fields", FILE_FIELDS)
                 parameter("supportsAllDrives", true)
             }
         }
         return dto.toDomain()
+    }
+
+    /** Fetches a startPageToken for incremental Drive `changes.list` polling. */
+    suspend fun getChangesStartPageToken(): String {
+        val dto: StartPageTokenDto = call { token ->
+            client.get("$BASE/changes/startPageToken") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                parameter("supportsAllDrives", true)
+            }
+        }
+        return dto.startPageToken
+    }
+
+    /** Polls all Drive changes since [startPageToken]. */
+    suspend fun listChanges(startPageToken: String): DriveChangesBatch {
+        val changed = mutableSetOf<String>()
+        val removed = mutableSetOf<String>()
+        var pageToken: String? = startPageToken
+        var newStartToken = startPageToken
+
+        while (pageToken != null) {
+            val page: ChangeListDto = call { token ->
+                client.get("$BASE/changes") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                    parameter("pageToken", pageToken)
+                    parameter("pageSize", 1000)
+                    parameter("includeItemsFromAllDrives", true)
+                    parameter("supportsAllDrives", true)
+                    parameter("fields", "nextPageToken,newStartPageToken,changes(fileId,removed,file($FILE_FIELDS,trashed))")
+                }
+            }
+            for (change in page.changes) {
+                val id = change.fileId ?: change.file?.id ?: continue
+                if (change.removed || change.file?.trashed == true) {
+                    removed += id
+                } else {
+                    changed += id
+                }
+            }
+            if (page.newStartPageToken != null) {
+                newStartToken = page.newStartPageToken
+            }
+            pageToken = page.nextPageToken
+        }
+
+        return DriveChangesBatch(
+            newStartPageToken = newStartToken,
+            changedFileIds = changed,
+            removedFileIds = removed,
+        )
     }
 
     private suspend inline fun <reified T> call(crossinline request: suspend (String) -> HttpResponse): T =

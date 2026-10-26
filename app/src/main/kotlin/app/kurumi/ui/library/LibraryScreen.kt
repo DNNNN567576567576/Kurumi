@@ -223,7 +223,7 @@ private fun SectionFilterBar(
 }
 
 @Composable
-private fun ScanStatusBanner(
+fun ScanStatusBanner(
     scanState: ScanState,
     onRetry: () -> Unit,
 ) {
@@ -399,7 +399,7 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
-private fun PosterThumbnail(
+fun PosterThumbnail(
     posterUrl: String?,
     isSeries: Boolean,
     modifier: Modifier = Modifier,
@@ -913,7 +913,7 @@ fun FixMatchDialog(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MetaBadgesRow(
+fun MetaBadgesRow(
     typeBadge: String?,
     rating: Double?,
     resolution: String?,
@@ -989,7 +989,7 @@ private fun MetaBadgesRow(
 }
 
 @Composable
-private fun SmallBadge(text: String, highlight: Boolean = false) {
+fun SmallBadge(text: String, highlight: Boolean = false) {
     Surface(
         shape = RoundedCornerShape(4.dp),
         color = if (highlight) {
@@ -1009,7 +1009,7 @@ private fun SmallBadge(text: String, highlight: Boolean = false) {
 }
 
 @Composable
-private fun EmptyLibraryState(
+fun EmptyLibraryState(
     title: String,
     subtitle: String,
     loading: Boolean = false,
@@ -1053,7 +1053,7 @@ private fun EmptyLibraryState(
     }
 }
 
-private fun formatSize(bytes: Long): String {
+fun formatSize(bytes: Long): String {
     val units = listOf("B", "KB", "MB", "GB", "TB")
     var v = bytes.toDouble()
     var i = 0

@@ -16,7 +16,9 @@ import app.kurumi.core.metadata.TmdbClient
 import app.kurumi.core.repository.LibraryRepository
 import app.kurumi.core.settings.LibrarySettings
 import app.kurumi.core.ui.BrowserViewModel
+import app.kurumi.core.ui.DetailsViewModel
 import app.kurumi.core.ui.LibraryViewModel
+import app.kurumi.core.ui.SettingsViewModel
 import app.kurumi.data.PrefsLibrarySettings
 import app.kurumi.data.db.KurumiDatabase
 import app.kurumi.data.db.RoomLibraryLocalDataSource
@@ -111,6 +113,8 @@ val appModule = module {
 
     viewModel { AuthViewModel(get()) }
     viewModel { LibraryViewModel(get()) }
+    viewModel { params -> DetailsViewModel(params.get(0), get()) }
+    viewModel { SettingsViewModel(get(), get()) }
     viewModel { BrowserViewModel(get(), get(), get()) }
-    viewModel { params -> PlayerViewModel(androidApplication(), get(), params.get(0), params.get(1)) }
+    viewModel { params -> PlayerViewModel(androidApplication(), get(), get(), params.get(0), params.get(1)) }
 }

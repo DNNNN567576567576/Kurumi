@@ -16,6 +16,8 @@ internal data class FileDto(
     val mimeType: String,
     val size: String? = null,
     val modifiedTime: String? = null,
+    val parents: List<String> = emptyList(),
+    val trashed: Boolean = false,
     val shortcutDetails: ShortcutDetailsDto? = null,
 )
 
@@ -23,4 +25,23 @@ internal data class FileDto(
 internal data class ShortcutDetailsDto(
     @SerialName("targetId") val targetId: String? = null,
     @SerialName("targetMimeType") val targetMimeType: String? = null,
+)
+
+@Serializable
+internal data class StartPageTokenDto(
+    val startPageToken: String,
+)
+
+@Serializable
+internal data class ChangeListDto(
+    val nextPageToken: String? = null,
+    val newStartPageToken: String? = null,
+    val changes: List<ChangeDto> = emptyList(),
+)
+
+@Serializable
+internal data class ChangeDto(
+    val fileId: String? = null,
+    val removed: Boolean = false,
+    val file: FileDto? = null,
 )
