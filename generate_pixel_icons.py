@@ -642,4 +642,52 @@ forward10 = [
 ]
 create_icon_from_grid(forward10, "pixel_forward10.png")
 
+# 22. PIXEL GEAR (24x24) - Symmetrical 8-Tooth Cog / Settings
+quad = [
+   [0,0,0,0,0,0,0,0,0,1,1,1],
+   [0,0,0,0,0,0,0,0,0,1,2,2],
+   [0,0,0,0,0,0,0,0,0,1,2,2],
+   [0,0,1,1,0,0,0,0,0,1,2,2],
+   [0,1,2,2,1,0,0,0,1,1,2,2],
+   [0,1,2,2,2,1,1,1,2,2,2,2],
+   [0,0,1,2,2,2,2,2,2,2,2,2],
+   [0,0,0,1,1,2,2,1,1,1,1,1],
+   [0,0,0,0,1,2,2,1,0,0,0,0],
+   [1,1,1,1,1,2,2,1,0,0,0,0],
+   [1,2,2,2,2,2,2,1,0,0,0,0],
+   [1,2,2,2,2,2,2,1,0,0,0,0],
+]
+
+full = np.zeros((24, 24), dtype=int)
+for y in range(12):
+    for x in range(12):
+        val = quad[y][x]
+        full[y, x] = val
+        full[y, 23-x] = val
+        full[23-y, x] = val
+        full[23-y, 23-x] = val
+
+arr = np.zeros((24, 24, 4), dtype=np.uint8)
+for y in range(24):
+    for x in range(24):
+        v = full[y, x]
+        if v == 0:
+            arr[y, x] = _
+        elif v == 1:
+            arr[y, x] = K
+        elif v == 2:
+            if y < 8 and x < 12:
+                arr[y, x] = W if (y + x) < 7 else H
+            elif y < 14 and x < 14:
+                arr[y, x] = P
+            elif y >= 14 and x >= 14:
+                arr[y, x] = D
+            else:
+                arr[y, x] = P
+
+img = Image.fromarray(arr, mode='RGBA')
+upscaled = img.resize((72, 72), Image.NEAREST)
+upscaled.save(os.path.join(OUT_DIR, "pixel_gear.png"), 'PNG')
+print("Generated pixel_gear.png")
+
 print("All pixel icons generated successfully!")
