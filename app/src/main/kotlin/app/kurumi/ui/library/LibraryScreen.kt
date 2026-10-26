@@ -1,7 +1,9 @@
 package app.kurumi.ui.library
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,13 +69,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kurumi.R
 import app.kurumi.core.metadata.MetadataCandidate
 import app.kurumi.core.model.EpisodeItem
 import app.kurumi.core.model.LibrarySection
@@ -1026,6 +1032,22 @@ fun EmptyLibraryState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Image(
+                bitmap = ImageBitmap.imageResource(
+                    if (loading) R.drawable.kurumi_sprite_cat else R.drawable.kurumi_expr_sleep,
+                ),
+                contentDescription = null,
+                filterQuality = FilterQuality.None,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(112.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(
+                        1.5.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                        RoundedCornerShape(16.dp),
+                    ),
+            )
             if (loading) {
                 CircularProgressIndicator(strokeWidth = 2.dp)
                 Spacer(Modifier.height(4.dp))

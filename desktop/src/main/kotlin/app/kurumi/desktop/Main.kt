@@ -82,10 +82,12 @@ import io.ktor.client.engine.okhttp.OkHttp
 import java.util.Locale
 
 private val KurumiDarkScheme = darkColorScheme(
-    primary = Color(0xFFE50914),
-    background = Color(0xFF0F0F12),
-    surface = Color(0xFF17171C),
-    surfaceVariant = Color(0xFF202028),
+    primary = Color(0xFFE040FB),
+    onPrimary = Color(0xFF12071F),
+    secondary = Color(0xFFF48FB1),
+    background = Color(0xFF0E0918),
+    surface = Color(0xFF140D22),
+    surfaceVariant = Color(0xFF1A112B),
 )
 
 private enum class DesktopTab {

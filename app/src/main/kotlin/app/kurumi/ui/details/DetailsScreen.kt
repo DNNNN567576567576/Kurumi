@@ -235,8 +235,8 @@ fun DetailsScreen(
                             Button(
                                 onClick = { onPlay(playTarget.driveFileId, playTarget.displayTitle) },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.White,
-                                    contentColor = Color.Black,
+                                    containerColor = KurumiRed,
+                                    contentColor = Color(0xFF12071F),
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -247,7 +247,7 @@ fun DetailsScreen(
                                 Text(
                                     text = playTarget.buttonLabel,
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                 )
                             }
                             if (playTarget.progressFraction > 0.02f) {

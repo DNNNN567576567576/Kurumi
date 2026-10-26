@@ -1,6 +1,8 @@
 package app.kurumi.ui.settings
 
 import android.content.Context
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,11 +50,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kurumi.R
 import app.kurumi.core.model.LibrarySection
 import app.kurumi.core.repository.ScanState
 import app.kurumi.core.ui.SettingsViewModel
@@ -117,19 +125,24 @@ fun SettingsScreen(
 
             // 1. Connected Google Drive Account
             item(key = "account_card") {
-                SettingsCard(title = "Google Drive Account") {
+                SettingsCard(title = "Kurumi & Google Drive") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Filled.CloudDone,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.kurumi_expr_happy),
+                                contentDescription = "Kurumi",
+                                filterQuality = FilterQuality.None,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)),
                             )
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(
                                     "Connected (drive.readonly)",

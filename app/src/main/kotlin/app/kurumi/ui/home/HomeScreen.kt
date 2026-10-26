@@ -1,6 +1,7 @@
 package app.kurumi.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -314,13 +315,13 @@ private fun HeroBanner(
                 Button(
                     onClick = onPlay,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = Color.Black,
+                        containerColor = KurumiRed,
+                        contentColor = Color(0xFF12071F),
                     ),
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Play", fontWeight = FontWeight.Bold)
+                    Text("Play", fontWeight = FontWeight.ExtraBold)
                 }
 
                 OutlinedButton(onClick = onDetails) {
@@ -377,6 +378,7 @@ private fun ContinueWatchingCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier
             .width(220.dp)
+            .border(1.dp, KurumiRed.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .clickable(onClick = onPlay),
     ) {
         Column {
@@ -509,7 +511,8 @@ fun PosterCard(
                 .fillMaxWidth()
                 .height(188.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, KurumiRed.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
         ) {
             if (item.posterUrl != null) {
                 AsyncImage(
