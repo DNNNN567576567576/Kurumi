@@ -1,6 +1,7 @@
 package app.kurumi.ui.browser
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,12 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -48,6 +45,11 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.font.FontFamily
+import app.kurumi.R
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,9 +105,11 @@ fun BrowserScreen(
                 ExtendedFloatingActionButton(
                     onClick = { showSectionDialog = true },
                     icon = {
-                        Icon(
-                            if (section != null) Icons.Filled.CheckCircle else Icons.Outlined.FolderOpen,
+                        Image(
+                            bitmap = ImageBitmap.imageResource(if (section != null) R.drawable.kurumi_expr_wink else R.drawable.pixel_cloud),
                             contentDescription = null,
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(24.dp),
                         )
                     },
                     text = {
@@ -115,6 +119,7 @@ fun BrowserScreen(
                             } else {
                                 "Set Library Section"
                             },
+                            fontFamily = FontFamily.Monospace,
                         )
                     },
                     containerColor = if (section != null) {
@@ -269,14 +274,16 @@ private fun FileList(
                         modifier = Modifier.size(44.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                if (item.isFolder) Icons.Filled.Folder else Icons.Filled.Movie,
+                            val iconRes = if (item.isFolder) {
+                                if (section != null) R.drawable.pixel_book else R.drawable.pixel_cloud
+                            } else {
+                                R.drawable.pixel_cat_head
+                            }
+                            Image(
+                                bitmap = ImageBitmap.imageResource(iconRes),
                                 contentDescription = null,
-                                tint = if (item.isFolder && section == null) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     }

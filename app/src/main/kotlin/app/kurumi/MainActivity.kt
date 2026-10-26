@@ -6,24 +6,27 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -69,12 +72,12 @@ private fun KurumiRoot(authVm: AuthViewModel = koinViewModel()) {
 private enum class TopDestination(
     val route: String,
     val label: String,
-    val icon: ImageVector,
+    val iconRes: Int,
 ) {
-    HOME("home", "Home", Icons.Filled.Home),
-    LIBRARY("library", "Library", Icons.Filled.VideoLibrary),
-    BROWSER("browser", "Folders", Icons.Filled.FolderOpen),
-    SETTINGS("settings", "Settings", Icons.Filled.Settings),
+    HOME("home", "Home", R.drawable.pixel_cat_head),
+    LIBRARY("library", "Library", R.drawable.pixel_book),
+    BROWSER("browser", "Folders", R.drawable.pixel_cloud),
+    SETTINGS("settings", "Settings", R.drawable.pixel_gear),
 }
 
 @Composable
@@ -108,8 +111,28 @@ private fun KurumiNavHost(
                                     }
                                 }
                             },
-                            icon = { Icon(dest.icon, contentDescription = dest.label) },
-                            label = { Text(dest.label) },
+                            icon = {
+                                Image(
+                                    bitmap = ImageBitmap.imageResource(dest.iconRes),
+                                    contentDescription = dest.label,
+                                    filterQuality = FilterQuality.None,
+                                    modifier = Modifier
+                                        .size(if (selected) 28.dp else 24.dp)
+                                        .alpha(if (selected) 1f else 0.55f),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    dest.label,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            ),
                         )
                     }
                 }

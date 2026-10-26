@@ -56,12 +56,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kurumi.R
 import app.kurumi.core.model.LibrarySection
+import app.kurumi.core.model.MediaType
 import app.kurumi.core.repository.ScanState
 import app.kurumi.core.ui.SettingsViewModel
 import app.kurumi.ui.library.ScanStatusBanner
@@ -177,18 +179,28 @@ fun SettingsScreen(
                             enabled = state.scanState == ScanState.Idle || state.scanState is ScanState.Error,
                             modifier = Modifier.weight(1f),
                         ) {
-                            Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_cloud),
+                                contentDescription = null,
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(18.dp),
+                            )
                             Spacer(Modifier.width(6.dp))
-                            Text("Quick Sync")
+                            Text("Quick Sync", fontFamily = FontFamily.Monospace)
                         }
                         OutlinedButton(
                             onClick = vm::scanAll,
                             enabled = state.scanState == ScanState.Idle || state.scanState is ScanState.Error,
                             modifier = Modifier.weight(1f),
                         ) {
-                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_gear),
+                                contentDescription = null,
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(18.dp),
+                            )
                             Spacer(Modifier.width(6.dp))
-                            Text("Full Re-scan")
+                            Text("Full Re-scan", fontFamily = FontFamily.Monospace)
                         }
                     }
 
@@ -303,6 +315,37 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            // 4. Kurumi Mascot Footer
+            item(key = "mascot_footer") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp, bottom = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Image(
+                        bitmap = ImageBitmap.imageResource(R.drawable.kurumi_sprite_standing),
+                        contentDescription = "Kurumi",
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.size(72.dp),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Kurumi · Midnight Violet Streamer",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "Pixel Gothic Edition v1.0.0",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    )
+                }
+            }
         }
     }
 }
@@ -346,11 +389,11 @@ private fun SectionRow(
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            Icons.Filled.FolderOpen,
+        Image(
+            bitmap = ImageBitmap.imageResource(if (section.type.defaultEpisodic) R.drawable.pixel_tv else R.drawable.pixel_cat_head),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
+            filterQuality = FilterQuality.None,
+            modifier = Modifier.size(24.dp),
         )
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -358,6 +401,7 @@ private fun SectionRow(
                 text = "${section.name} · ${section.type.displayName}",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
             )
             Text(
                 text = scannedText,

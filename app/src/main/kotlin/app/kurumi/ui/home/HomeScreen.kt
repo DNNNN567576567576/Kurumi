@@ -1,5 +1,6 @@
 package app.kurumi.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,13 +21,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -49,11 +47,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kurumi.R
 import app.kurumi.core.model.ContinueWatchingEntry
 import app.kurumi.core.model.MediaItemWithSeasons
 import app.kurumi.core.repository.ScanState
@@ -84,7 +87,12 @@ fun HomeScreen(
                 title = { KurumiWordmark(24) },
                 actions = {
                     IconButton(onClick = onOpenBrowser) {
-                        Icon(Icons.Filled.FolderOpen, contentDescription = "Browse Drive folders")
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_cloud),
+                            contentDescription = "Browse Drive folders",
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                     IconButton(
                         onClick = vm::scanAll,
@@ -341,12 +349,24 @@ private fun ContinueWatchingRow(
     onOpenDetails: (ContinueWatchingEntry) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = "Continue Watching",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        ) {
+            Image(
+                bitmap = ImageBitmap.imageResource(R.drawable.kurumi_expr_wink),
+                contentDescription = null,
+                filterQuality = FilterQuality.None,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Continue Watching",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+            )
+        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -469,13 +489,30 @@ private fun PosterRowSection(
     state: LibraryUiState,
     onOpenDetails: (itemId: String) -> Unit,
 ) {
+    val iconRes = when {
+        row.title.contains("Movie", ignoreCase = true) -> R.drawable.pixel_cat_head
+        row.title.contains("TV", ignoreCase = true) || row.title.contains("Series", ignoreCase = true) -> R.drawable.pixel_tv
+        else -> R.drawable.pixel_book
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = row.title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        ) {
+            Image(
+                bitmap = ImageBitmap.imageResource(iconRes),
+                contentDescription = null,
+                filterQuality = FilterQuality.None,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = row.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+            )
+        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -529,11 +566,11 @@ fun PosterCard(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(
-                        if (item.isSeries) Icons.Filled.Tv else Icons.Filled.Movie,
+                    Image(
+                        bitmap = ImageBitmap.imageResource(if (item.isSeries) R.drawable.pixel_tv else R.drawable.pixel_cat_head),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp),
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.size(36.dp),
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(

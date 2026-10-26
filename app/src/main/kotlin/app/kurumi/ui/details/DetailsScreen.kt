@@ -1,7 +1,13 @@
 package app.kurumi.ui.details
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.font.FontFamily
+import app.kurumi.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -242,12 +248,18 @@ fun DetailsScreen(
                                     .fillMaxWidth()
                                     .height(48.dp),
                             ) {
-                                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                                Image(
+                                    bitmap = ImageBitmap.imageResource(R.drawable.pixel_cat_head),
+                                    contentDescription = null,
+                                    filterQuality = FilterQuality.None,
+                                    modifier = Modifier.size(24.dp),
+                                )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = playTarget.buttonLabel,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace,
                                 )
                             }
                             if (playTarget.progressFraction > 0.02f) {
@@ -270,26 +282,31 @@ fun DetailsScreen(
                                 onClick = vm::toggleItemWatched,
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Icon(
-                                    if (state.isAllWatched) Icons.Filled.CheckCircle else Icons.Filled.Check,
+                                Image(
+                                    bitmap = ImageBitmap.imageResource(if (state.isAllWatched) R.drawable.kurumi_expr_happy else R.drawable.kurumi_expr_question),
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    filterQuality = FilterQuality.None,
+                                    modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (state.isAllWatched) "Watched" else "Mark Watched")
+                                Text(
+                                    if (state.isAllWatched) "Watched" else "Mark Watched",
+                                    fontFamily = FontFamily.Monospace,
+                                )
                             }
 
                             OutlinedButton(
                                 onClick = vm::openFixMatch,
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Icon(
-                                    Icons.Filled.Edit,
+                                Image(
+                                    bitmap = ImageBitmap.imageResource(R.drawable.pixel_gear),
                                     contentDescription = null,
+                                    filterQuality = FilterQuality.None,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("Fix Match")
+                                Text("Fix Match", fontFamily = FontFamily.Monospace)
                             }
                         }
                     }

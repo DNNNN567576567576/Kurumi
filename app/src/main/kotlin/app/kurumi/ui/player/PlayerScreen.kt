@@ -59,6 +59,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -417,9 +418,9 @@ private fun PlayerControlsOverlay(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color.Black.copy(alpha = 0.7f),
+                        Color(0xFF0E0918).copy(alpha = 0.88f),
                         Color.Transparent,
-                        Color.Black.copy(alpha = 0.78f),
+                        Color(0xFF0E0918).copy(alpha = 0.92f),
                     ),
                 ),
             ),
@@ -439,6 +440,7 @@ private fun PlayerControlsOverlay(
                 text = state.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -467,7 +469,7 @@ private fun PlayerControlsOverlay(
                 onClick = onSeekBack,
                 modifier = Modifier
                     .size(56.dp)
-                    .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                    .background(Color(0xFF271940).copy(alpha = 0.75f), CircleShape),
             ) {
                 Icon(
                     Icons.Filled.Replay10,
@@ -495,7 +497,7 @@ private fun PlayerControlsOverlay(
                 onClick = onSeekForward,
                 modifier = Modifier
                     .size(56.dp)
-                    .background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                    .background(Color(0xFF271940).copy(alpha = 0.75f), CircleShape),
             ) {
                 Icon(
                     Icons.Filled.Forward10,
@@ -547,6 +549,7 @@ private fun PlayerControlsOverlay(
                 Text(
                     text = "${formatDuration(currentPos.toLong())} / ${formatDuration(state.durationMs)}",
                     style = MaterialTheme.typography.labelMedium,
+                    fontFamily = FontFamily.Monospace,
                     color = Color.White,
                 )
 
