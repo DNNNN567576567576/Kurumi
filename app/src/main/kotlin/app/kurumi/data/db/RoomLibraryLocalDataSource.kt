@@ -1,0 +1,200 @@
+package app.kurumi.data.db
+
+import app.kurumi.core.data.LibraryLocalDataSource
+import app.kurumi.core.model.EpisodeItem
+import app.kurumi.core.model.LibrarySection
+import app.kurumi.core.model.MediaItem
+import app.kurumi.core.model.MediaItemWithSeasons
+import app.kurumi.core.model.MediaType
+import app.kurumi.core.model.SeasonGroup
+import app.kurumi.core.model.SubtitleTrackRef
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+class RoomLibraryLocalDataSource(
+    private val dao: LibraryDao,
+) : LibraryLocalDataSource {
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override fun observeSections(): Flow<List<LibrarySection>> =
+        dao.observeSections().map { list -> list.map { it.toDomain() } }
+
+    override fun observeItemsWithSeasons(sectionFolderId: String?): Flow<List<MediaItemWithSeasons>> {
+        val itemsFlow = if (sectionFolderId == null) {
+            dao.observeAllItems()
+        } else {
+            dao.observeSectionItems(sectionFolderId)
+        }
+        return combine(itemsFlow, dao.observeAllEpisodes()) { items, episodes ->
+            val episodesByItem = episodes.groupBy { it.mediaItemId }
+            items.map { entity ->
+                val item = entity.toDomain()
+                val itemEps = episodesByItem[item.id].orEmpty().map { it.toDomain() }
+                MediaItemWithSeasons(
+                    item = item,
+                    seasons = groupSeasons(itemEps),
+                )
+            }
+        }
+    }
+
+    override fun observeItemWithSeasons(itemId: String): Flow<MediaItemWithSeasons?> =
+        combine(dao.observeItemById(itemId), dao.observeEpisodesForItem(itemId)) { entity, episodes ->
+            entity?.let {
+                MediaItemWithSeasons(
+                    item = it.toDomain(),
+                    seasons = groupSeasons(episodes.map { ep -> ep.toDomain() }),
+                )
+            }
+        }
+
+    override suspend fun getSections(): List<LibrarySection> =
+        dao.getSections().map { it.toDomain() }
+
+    override suspend fun upsertSection(section: LibrarySection) {
+        dao.upsertSection(section.toEntity())
+    }
+
+    override suspend fun removeSection(folderId: String) {
+        dao.removeSectionAndContent(folderId)
+    }
+
+    override suspend fun replaceSectionContent(
+        sectionFolderId: String,
+        items: List<MediaItem>,
+        episodes: List<EpisodeItem>,
+        scannedAt: Long,
+    ) {
+        dao.replaceSectionContent(
+            sectionFolderId = sectionFolderId,
+            items = items.map { it.toEntity() },
+            episodes = episodes.map { it.toEntity() },
+            scannedAt = scannedAt,
+        )
+    }
+
+    private fun groupSeasons(episodes: List<EpisodeItem>): List<SeasonGroup> =
+        episodes.groupBy { it.seasonNumber }
+            .toSortedMap()
+            .map { (seasonNum, seasonEps) ->
+                SeasonGroup(
+                    seasonNumber = seasonNum,
+                    name = if (seasonNum == 0) "Specials" else "Season $seasonNum",
+                    episodes = seasonEps.sortedWith(compareBy({ it.episodeNumber }, { it.fileName.lowercase() })),
+                )
+            }
+
+    private fun SectionEntity.toDomain() = LibrarySection(
+        folderId = folderId,
+        name = name,
+        type = runCatching { MediaType.valueOf(type) }.getOrDefault(MediaType.MOVIE),
+        lastScannedAt = lastScannedAt,
+        changesStartPageToken = changesStartPageToken,
+    )
+
+    private fun LibrarySection.toEntity() = SectionEntity(
+        folderId = folderId,
+        name = name,
+        type = type.name,
+        lastScannedAt = lastScannedAt,
+        changesStartPageToken = changesStartPageToken,
+    )
+
+    private fun MediaItemEntity.toDomain() = MediaItem(
+        id = id,
+        sectionFolderId = sectionFolderId,
+        type = runCatching { MediaType.valueOf(type) }.getOrDefault(MediaType.MOVIE),
+        isSeries = isSeries,
+        title = title,
+        parsedTitle = parsedTitle,
+        year = year,
+        driveFileId = driveFileId,
+        fileName = fileName,
+        fileSize = fileSize,
+        modifiedTime = modifiedTime,
+        resolution = resolution,
+        releaseGroup = releaseGroup,
+        sidecarSubtitles = runCatching { json.decodeFromString<List<SubtitleTrackRef>>(sidecarSubtitlesJson) }.getOrDefault(emptyList()),
+        addedAt = addedAt,
+        tmdbId = tmdbId,
+        anilistId = anilistId,
+        posterUrl = posterUrl,
+        backdropUrl = backdropUrl,
+        overview = overview,
+        rating = rating,
+        genres = runCatching { json.decodeFromString<List<String>>(genresJson) }.getOrDefault(emptyList()),
+        runtimeMinutes = runtimeMinutes,
+        matchLocked = matchLocked,
+    )
+
+    private fun MediaItem.toEntity() = MediaItemEntity(
+        id = id,
+        sectionFolderId = sectionFolderId,
+        type = type.name,
+        isSeries = isSeries,
+        title = title,
+        parsedTitle = parsedTitle,
+        year = year,
+        driveFileId = driveFileId,
+        fileName = fileName,
+        fileSize = fileSize,
+        modifiedTime = modifiedTime,
+        resolution = resolution,
+        releaseGroup = releaseGroup,
+        sidecarSubtitlesJson = json.encodeToString(sidecarSubtitles),
+        addedAt = addedAt,
+        tmdbId = tmdbId,
+        anilistId = anilistId,
+        posterUrl = posterUrl,
+        backdropUrl = backdropUrl,
+        overview = overview,
+        rating = rating,
+        genresJson = json.encodeToString(genres),
+        runtimeMinutes = runtimeMinutes,
+        matchLocked = matchLocked,
+    )
+
+    private fun EpisodeEntity.toDomain() = EpisodeItem(
+        driveFileId = driveFileId,
+        mediaItemId = mediaItemId,
+        sectionFolderId = sectionFolderId,
+        seasonNumber = seasonNumber,
+        episodeNumber = episodeNumber,
+        endEpisodeNumber = endEpisodeNumber,
+        absoluteEpisodeNumber = absoluteEpisodeNumber,
+        title = title,
+        fileName = fileName,
+        fileSize = fileSize,
+        modifiedTime = modifiedTime,
+        resolution = resolution,
+        releaseGroup = releaseGroup,
+        sidecarSubtitles = runCatching { json.decodeFromString<List<SubtitleTrackRef>>(sidecarSubtitlesJson) }.getOrDefault(emptyList()),
+        stillUrl = stillUrl,
+        overview = overview,
+        runtimeMinutes = runtimeMinutes,
+    )
+
+    private fun EpisodeItem.toEntity() = EpisodeEntity(
+        driveFileId = driveFileId,
+        mediaItemId = mediaItemId,
+        sectionFolderId = sectionFolderId,
+        seasonNumber = seasonNumber,
+        episodeNumber = episodeNumber,
+        endEpisodeNumber = endEpisodeNumber,
+        absoluteEpisodeNumber = absoluteEpisodeNumber,
+        title = title,
+        fileName = fileName,
+        fileSize = fileSize,
+        modifiedTime = modifiedTime,
+        resolution = resolution,
+        releaseGroup = releaseGroup,
+        sidecarSubtitlesJson = json.encodeToString(sidecarSubtitles),
+        stillUrl = stillUrl,
+        overview = overview,
+        runtimeMinutes = runtimeMinutes,
+    )
+}

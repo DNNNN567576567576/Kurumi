@@ -19,6 +19,7 @@ import app.kurumi.auth.AuthViewModel
 import app.kurumi.ui.SignInScreen
 import app.kurumi.ui.SplashScreen
 import app.kurumi.ui.browser.BrowserScreen
+import app.kurumi.ui.library.LibraryScreen
 import app.kurumi.ui.player.PlayerScreen
 import app.kurumi.ui.theme.KurumiTheme
 import org.koin.androidx.compose.koinViewModel
@@ -46,11 +47,24 @@ private fun KurumiRoot(authVm: AuthViewModel = koinViewModel()) {
 @Composable
 private fun KurumiNavHost() {
     val nav = rememberNavController()
-    NavHost(navController = nav, startDestination = "browser") {
+    NavHost(navController = nav, startDestination = "library") {
+        composable("library") {
+            LibraryScreen(
+                onPlay = { fileId, title ->
+                    nav.navigate("player/${Uri.encode(fileId)}?title=${Uri.encode(title)}")
+                },
+                onOpenBrowser = {
+                    nav.navigate("browser")
+                },
+            )
+        }
         composable("browser") {
-            BrowserScreen(onPlay = { item ->
-                nav.navigate("player/${Uri.encode(item.id)}?title=${Uri.encode(item.name)}")
-            })
+            BrowserScreen(
+                onPlay = { item ->
+                    nav.navigate("player/${Uri.encode(item.id)}?title=${Uri.encode(item.name)}")
+                },
+                onBack = { nav.popBackStack() },
+            )
         }
         composable(
             "player/{fileId}?title={title}",

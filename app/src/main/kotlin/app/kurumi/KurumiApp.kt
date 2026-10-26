@@ -1,15 +1,21 @@
 package app.kurumi
 
 import android.app.Application
+import androidx.room.Room
 import app.kurumi.auth.AuthViewModel
 import app.kurumi.auth.GoogleDriveAuth
 import app.kurumi.core.auth.TokenProvider
+import app.kurumi.core.data.LibraryLocalDataSource
 import app.kurumi.core.drive.DriveApi
 import app.kurumi.core.drive.DriveCallExecutor
 import app.kurumi.core.drive.RetryPolicy
+import app.kurumi.core.repository.LibraryRepository
 import app.kurumi.core.settings.LibrarySettings
 import app.kurumi.core.ui.BrowserViewModel
+import app.kurumi.core.ui.LibraryViewModel
 import app.kurumi.data.PrefsLibrarySettings
+import app.kurumi.data.db.KurumiDatabase
+import app.kurumi.data.db.RoomLibraryLocalDataSource
 import app.kurumi.player.DriveDataSource
 import app.kurumi.player.DriveDataSourceFactory
 import app.kurumi.player.PlayerViewModel
@@ -38,6 +44,18 @@ val appModule = module {
     single { DriveCallExecutor(get()) }
     single { DriveApi(get(), get()) }
     single<LibrarySettings> { PrefsLibrarySettings(androidContext(), BuildConfig.DRIVE_ROOT_FOLDER) }
+
+    single {
+        Room.databaseBuilder(
+            androidContext(),
+            KurumiDatabase::class.java,
+            "kurumi.db",
+        ).fallbackToDestructiveMigration().build()
+    }
+    single { get<KurumiDatabase>().libraryDao() }
+    single<LibraryLocalDataSource> { RoomLibraryLocalDataSource(get()) }
+    single { LibraryRepository(get(), get(), BuildConfig.DRIVE_ROOT_FOLDER) }
+
     single {
         // Streaming uses a shorter backoff so the player doesn't hang for long.
         DriveDataSourceFactory(
@@ -50,6 +68,7 @@ val appModule = module {
     }
 
     viewModel { AuthViewModel(get()) }
-    viewModel { BrowserViewModel(get(), get()) }
+    viewModel { LibraryViewModel(get()) }
+    viewModel { BrowserViewModel(get(), get(), get()) }
     viewModel { params -> PlayerViewModel(androidApplication(), get(), params.get(0), params.get(1)) }
 }
