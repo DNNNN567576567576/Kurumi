@@ -6,6 +6,9 @@ import app.kurumi.core.auth.AuthRequiredException
 import app.kurumi.core.drive.DriveApi
 import app.kurumi.core.drive.DriveErrors
 import app.kurumi.core.model.DriveItem
+import app.kurumi.core.model.LibrarySection
+import app.kurumi.core.model.MediaType
+import app.kurumi.core.repository.LibraryRepository
 import app.kurumi.core.settings.FolderRef
 import app.kurumi.core.settings.LibrarySettings
 import kotlinx.coroutines.CancellationException
@@ -24,18 +27,23 @@ data class BrowserState(
     val error: String? = null,
     val authRequired: Boolean = false,
     val pickedFolderId: String? = null,
+    /** Map of folderId -> LibrarySection for badges & section assignment. */
+    val sectionsByFolderId: Map<String, LibrarySection> = emptyMap(),
 ) {
     val current: FolderRef? get() = path.lastOrNull()
     val canGoUp: Boolean get() = path.size > 1
+    val currentSection: LibrarySection? get() = current?.id?.let { sectionsByFolderId[it] }
 }
 
 /**
- * Phase 1 folder browser: starts in the picked folder, or "My Drive/<rootFolderName>",
- * or My Drive itself, and lets the user navigate and pick a folder.
+ * Drive folder browser: starts in `My Drive/<rootFolderName>` (e.g. `My Drive/Kurumi`)
+ * and lets the user browse folders, play any video directly, or assign any folder as a
+ * typed [LibrarySection] (`Movies`, `TV Shows`, `Anime`, `Cartoons`).
  */
 class BrowserViewModel(
     private val drive: DriveApi,
     private val settings: LibrarySettings,
+    private val repository: LibraryRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BrowserState(pickedFolderId = settings.pickedFolder.value?.id))
@@ -44,6 +52,11 @@ class BrowserViewModel(
     private var loadJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            repository.observeSections().collect { list ->
+                _state.update { it.copy(sectionsByFolderId = list.associateBy { s -> s.folderId }) }
+            }
+        }
         start()
     }
 
@@ -66,9 +79,8 @@ class BrowserViewModel(
 
     private suspend fun resolveStartPath(): List<FolderRef> {
         val myDrive = FolderRef("root", "My Drive")
-        settings.pickedFolder.value?.let { return listOf(myDrive, it) }
         val root = drive.findFolder(settings.rootFolderName, "root")
-            ?: return listOf(myDrive)
+            ?: return settings.pickedFolder.value?.let { listOf(myDrive, it) } ?: listOf(myDrive)
         return listOf(myDrive, FolderRef(root.id, root.name))
     }
 
@@ -93,11 +105,22 @@ class BrowserViewModel(
         reload()
     }
 
-    fun pickCurrentFolder() {
+    fun setCurrentFolderSection(type: MediaType) {
         val current = _state.value.current ?: return
-        val picked = current.takeIf { it.id != "root" }
-        settings.setPickedFolder(picked)
-        _state.update { it.copy(pickedFolderId = picked?.id) }
+        if (current.id == "root") return
+        settings.setPickedFolder(current)
+        _state.update { it.copy(pickedFolderId = current.id) }
+        viewModelScope.launch {
+            repository.addOrUpdateSection(current.id, current.name, type)
+            repository.scanSection(current.id)
+        }
+    }
+
+    fun removeCurrentFolderSection() {
+        val current = _state.value.current ?: return
+        viewModelScope.launch {
+            repository.removeSection(current.id)
+        }
     }
 
     fun reload() {
