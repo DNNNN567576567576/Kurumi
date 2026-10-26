@@ -20,6 +20,10 @@ interface LibraryLocalDataSource {
     suspend fun upsertSection(section: LibrarySection)
     suspend fun removeSection(folderId: String)
 
+    suspend fun getItemWithSeasons(itemId: String): MediaItemWithSeasons?
+    suspend fun getUnmatchedItems(): List<MediaItemWithSeasons>
+    suspend fun updateItemAndEpisodes(item: MediaItem, episodes: List<EpisodeItem>)
+
     /**
      * Atomically replaces the scanned items and episodes for [sectionFolderId],
      * preserving any existing metadata/overrides for items with the same ID.

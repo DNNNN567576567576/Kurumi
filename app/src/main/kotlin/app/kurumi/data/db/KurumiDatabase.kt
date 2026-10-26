@@ -50,6 +50,7 @@ data class MediaItemEntity(
     val rating: Double?,
     val genresJson: String,
     val runtimeMinutes: Int?,
+    val castJson: String,
     val matchLocked: Boolean,
 )
 
@@ -116,6 +117,12 @@ interface LibraryDao {
     @Query("SELECT * FROM media_items WHERE id = :itemId LIMIT 1")
     fun observeItemById(itemId: String): Flow<MediaItemEntity?>
 
+    @Query("SELECT * FROM media_items WHERE id = :itemId LIMIT 1")
+    suspend fun getItemById(itemId: String): MediaItemEntity?
+
+    @Query("SELECT * FROM media_items WHERE posterUrl IS NULL AND matchLocked = 0")
+    suspend fun getUnmatchedItems(): List<MediaItemEntity>
+
     @Query("SELECT * FROM media_items WHERE sectionFolderId = :sectionFolderId")
     suspend fun getItemsForSection(sectionFolderId: String): List<MediaItemEntity>
 
@@ -124,6 +131,12 @@ interface LibraryDao {
 
     @Query("SELECT * FROM episodes WHERE mediaItemId = :mediaItemId ORDER BY seasonNumber ASC, episodeNumber ASC")
     fun observeEpisodesForItem(mediaItemId: String): Flow<List<EpisodeEntity>>
+
+    @Query("SELECT * FROM episodes WHERE mediaItemId = :mediaItemId ORDER BY seasonNumber ASC, episodeNumber ASC")
+    suspend fun getEpisodesForItem(mediaItemId: String): List<EpisodeEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertItem(item: MediaItemEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItems(items: List<MediaItemEntity>)
@@ -138,6 +151,14 @@ interface LibraryDao {
     suspend fun deleteEpisodesForSection(sectionFolderId: String)
 
     @Transaction
+    suspend fun updateItemAndEpisodes(item: MediaItemEntity, episodes: List<EpisodeEntity>) {
+        insertItem(item)
+        if (episodes.isNotEmpty()) {
+            insertEpisodes(episodes)
+        }
+    }
+
+    @Transaction
     suspend fun replaceSectionContent(
         sectionFolderId: String,
         items: List<MediaItemEntity>,
@@ -145,11 +166,13 @@ interface LibraryDao {
         scannedAt: Long,
     ) {
         val existingById = getItemsForSection(sectionFolderId).associateBy { it.id }
+        val existingEpisodesById = existingById.keys.flatMap { getEpisodesForItem(it) }.associateBy { it.driveFileId }
+
         val mergedItems = items.map { incoming ->
             val prev = existingById[incoming.id]
-            if (prev != null && (prev.matchLocked || prev.tmdbId != null || prev.anilistId != null)) {
+            if (prev != null && (prev.matchLocked || prev.posterUrl != null || prev.tmdbId != null || prev.anilistId != null)) {
                 incoming.copy(
-                    title = if (prev.matchLocked) prev.title else incoming.title,
+                    title = if (prev.matchLocked || prev.posterUrl != null) prev.title else incoming.title,
                     year = prev.year ?: incoming.year,
                     addedAt = prev.addedAt,
                     tmdbId = prev.tmdbId,
@@ -160,16 +183,32 @@ interface LibraryDao {
                     rating = prev.rating,
                     genresJson = prev.genresJson,
                     runtimeMinutes = prev.runtimeMinutes,
+                    castJson = prev.castJson,
                     matchLocked = prev.matchLocked,
                 )
             } else {
                 incoming.copy(addedAt = prev?.addedAt ?: incoming.addedAt)
             }
         }
+
+        val mergedEpisodes = episodes.map { incoming ->
+            val prev = existingEpisodesById[incoming.driveFileId]
+            if (prev != null && (prev.stillUrl != null || prev.overview != null)) {
+                incoming.copy(
+                    title = if (!prev.title.startsWith("Episode")) prev.title else incoming.title,
+                    stillUrl = prev.stillUrl,
+                    overview = prev.overview,
+                    runtimeMinutes = prev.runtimeMinutes,
+                )
+            } else {
+                incoming
+            }
+        }
+
         deleteEpisodesForSection(sectionFolderId)
         deleteItemsForSection(sectionFolderId)
         insertItems(mergedItems)
-        insertEpisodes(episodes)
+        insertEpisodes(mergedEpisodes)
         updateSectionScannedAt(sectionFolderId, scannedAt)
     }
 
@@ -188,7 +227,7 @@ interface LibraryDao {
         EpisodeEntity::class,
         WatchProgressEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class KurumiDatabase : RoomDatabase() {

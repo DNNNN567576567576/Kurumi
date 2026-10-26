@@ -14,5 +14,13 @@ interface LibrarySettings {
     /** The folder the user picked in the browser (Phase 1); later replaced by library sections. */
     val pickedFolder: StateFlow<FolderRef?>
 
+    /** TMDB v4 Bearer token or v3 API key (defaults to local.properties / BuildConfig). */
+    val tmdbToken: StateFlow<String>
+
+    /** TMDB metadata language tag (e.g. "en-US", "ja-JP", "ka-GE"). */
+    val metadataLanguage: StateFlow<String>
+
     fun setPickedFolder(folder: FolderRef?)
+    fun setTmdbToken(token: String)
+    fun setMetadataLanguage(language: String)
 }

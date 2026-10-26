@@ -503,4 +503,23 @@ class FilenameParserTest {
         assertEquals(1, p.episode)
         assertEquals("Behind the Scenes", p.episodeTitle)
     }
+
+    @Test
+    fun `46 movie with 10th Anniversary Edition before year - Fight Club`() {
+        val p = FilenameParser.parse("Fight.Club.10th.Anniversary.Edition.1999.1080p.BrRip.x264.YIFY.mp4")
+        assertFalse(p.isEpisodic)
+        assertEquals("Fight Club", p.title)
+        assertEquals(1999, p.year)
+        assertEquals("1080p", p.resolution)
+    }
+
+    @Test
+    fun `47 triple episode range S09E203-E204-E205 - Naruto`() {
+        val p = FilenameParser.parse("Naruto S09E203-E204-E205.avi")
+        assertTrue(p.isEpisodic)
+        assertEquals("Naruto", p.title)
+        assertEquals(9, p.season)
+        assertEquals(203, p.episode)
+        assertEquals(205, p.endEpisode)
+    }
 }

@@ -11,6 +11,7 @@ import kotlinx.serialization.json.Json
 class PrefsLibrarySettings(
     context: Context,
     override val rootFolderName: String,
+    defaultTmdbToken: String = "",
 ) : LibrarySettings {
     private val prefs = context.getSharedPreferences("kurumi_settings", Context.MODE_PRIVATE)
 
@@ -19,6 +20,16 @@ class PrefsLibrarySettings(
     )
     override val pickedFolder: StateFlow<FolderRef?> = _picked.asStateFlow()
 
+    private val _tmdbToken = MutableStateFlow(
+        prefs.getString(KEY_TMDB_TOKEN, null)?.takeIf { it.isNotBlank() } ?: defaultTmdbToken,
+    )
+    override val tmdbToken: StateFlow<String> = _tmdbToken.asStateFlow()
+
+    private val _metadataLanguage = MutableStateFlow(
+        prefs.getString(KEY_METADATA_LANG, null) ?: "en-US",
+    )
+    override val metadataLanguage: StateFlow<String> = _metadataLanguage.asStateFlow()
+
     override fun setPickedFolder(folder: FolderRef?) {
         prefs.edit().apply {
             if (folder == null) remove(KEY_PICKED) else putString(KEY_PICKED, Json.encodeToString(FolderRef.serializer(), folder))
@@ -26,7 +37,21 @@ class PrefsLibrarySettings(
         _picked.value = folder
     }
 
+    override fun setTmdbToken(token: String) {
+        val trimmed = token.trim()
+        prefs.edit().putString(KEY_TMDB_TOKEN, trimmed).apply()
+        _tmdbToken.value = trimmed
+    }
+
+    override fun setMetadataLanguage(language: String) {
+        val trimmed = language.trim().ifEmpty { "en-US" }
+        prefs.edit().putString(KEY_METADATA_LANG, trimmed).apply()
+        _metadataLanguage.value = trimmed
+    }
+
     private companion object {
         const val KEY_PICKED = "picked_folder"
+        const val KEY_TMDB_TOKEN = "tmdb_token"
+        const val KEY_METADATA_LANG = "metadata_lang"
     }
 }

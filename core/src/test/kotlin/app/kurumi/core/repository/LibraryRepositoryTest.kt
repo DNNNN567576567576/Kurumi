@@ -58,6 +58,20 @@ private class FakeLibraryLocalDataSource : LibraryLocalDataSource {
         rebuild()
     }
 
+    override suspend fun getItemWithSeasons(itemId: String): MediaItemWithSeasons? =
+        itemsFlow.value.find { it.item.id == itemId }
+
+    override suspend fun getUnmatchedItems(): List<MediaItemWithSeasons> =
+        itemsFlow.value.filter { it.item.posterUrl == null && !it.item.matchLocked }
+
+    override suspend fun updateItemAndEpisodes(item: MediaItem, episodes: List<EpisodeItem>) {
+        val secId = item.sectionFolderId
+        itemsBySection[secId] = itemsBySection[secId].orEmpty().map { if (it.id == item.id) item else it }
+        val otherEps = episodesBySection[secId].orEmpty().filterNot { it.mediaItemId == item.id }
+        episodesBySection[secId] = otherEps + episodes
+        rebuild()
+    }
+
     override suspend fun replaceSectionContent(
         sectionFolderId: String,
         items: List<MediaItem>,

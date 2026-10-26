@@ -3,6 +3,8 @@ package app.kurumi.core.repository
 import app.kurumi.core.data.LibraryLocalDataSource
 import app.kurumi.core.drive.DriveApi
 import app.kurumi.core.drive.DriveErrors
+import app.kurumi.core.metadata.MetadataCandidate
+import app.kurumi.core.metadata.MetadataService
 import app.kurumi.core.model.DriveItem
 import app.kurumi.core.model.EpisodeItem
 import app.kurumi.core.model.LibrarySection
@@ -27,16 +29,22 @@ sealed interface ScanState {
         val foldersVisited: Int,
         val videosFound: Int,
     ) : ScanState
+    data class EnrichingMetadata(
+        val currentTitle: String,
+        val completed: Int,
+        val total: Int,
+    ) : ScanState
     data class Error(val message: String) : ScanState
 }
 
 /**
  * Coordinates library section management, recursive Drive crawling, filename parsing,
- * sidecar subtitle pairing, and local DB storage.
+ * sidecar subtitle pairing, metadata enrichment, manual match overrides, and local DB storage.
  */
 class LibraryRepository(
     private val drive: DriveApi,
     private val local: LibraryLocalDataSource,
+    private val metadata: MetadataService? = null,
     private val defaultRootFolderName: String = "Kurumi",
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
@@ -106,14 +114,18 @@ class LibraryRepository(
         return local.getSections()
     }
 
-    /** Scans all configured sections (auto-discovering `My Drive/Kurumi` first if none exist). */
+    /** Scans all configured sections and enriches missing metadata. */
     suspend fun scanAll() {
         scanMutex.withLock {
             try {
                 val sections = ensureDefaultSections()
                 for (section in sections) {
-                    scanSectionInternal(section, skipSubfolderIds = sections.map { it.folderId }.toSet() - section.folderId)
+                    scanSectionInternal(
+                        section = section,
+                        skipSubfolderIds = sections.map { it.folderId }.toSet() - section.folderId,
+                    )
                 }
+                enrichUnmatchedInternal()
                 _scanState.value = ScanState.Idle
             } catch (e: CancellationException) {
                 _scanState.value = ScanState.Idle
@@ -124,7 +136,7 @@ class LibraryRepository(
         }
     }
 
-    /** Scans a single section by folder ID. */
+    /** Scans a single section by folder ID and enriches missing metadata. */
     suspend fun scanSection(folderId: String) {
         scanMutex.withLock {
             try {
@@ -132,12 +144,99 @@ class LibraryRepository(
                 val section = allSections.find { it.folderId == folderId } ?: return
                 val otherSectionIds = allSections.map { it.folderId }.toSet() - folderId
                 scanSectionInternal(section, skipSubfolderIds = otherSectionIds)
+                enrichUnmatchedInternal()
                 _scanState.value = ScanState.Idle
             } catch (e: CancellationException) {
                 _scanState.value = ScanState.Idle
                 throw e
             } catch (t: Throwable) {
                 _scanState.value = ScanState.Error(DriveErrors.userMessage(t))
+            }
+        }
+    }
+
+    /** Enriches any library items that don't have posters/metadata yet without re-crawling Drive. */
+    suspend fun enrichUnmatched() {
+        scanMutex.withLock {
+            try {
+                enrichUnmatchedInternal()
+                _scanState.value = ScanState.Idle
+            } catch (e: CancellationException) {
+                _scanState.value = ScanState.Idle
+                throw e
+            } catch (_: Throwable) {
+                _scanState.value = ScanState.Idle
+            }
+        }
+    }
+
+    /** Searches metadata providers for manual "Fix Match". */
+    suspend fun searchMetadataForItem(itemId: String, query: String): List<MetadataCandidate> {
+        val svc = metadata ?: return emptyList()
+        val entry = local.getItemWithSeasons(itemId) ?: return emptyList()
+        return svc.searchCandidates(
+            query = query,
+            year = null,
+            type = entry.item.type,
+            isSeries = entry.item.isSeries,
+        )
+    }
+
+    /** Applies a user-chosen metadata candidate to [itemId] and locks the override. */
+    suspend fun applyManualMatch(itemId: String, candidate: MetadataCandidate) {
+        val svc = metadata ?: return
+        val entry = local.getItemWithSeasons(itemId) ?: return
+        val fullCandidate = svc.enrichFullDetails(candidate)
+        val updatedItem = svc.applyCandidateToItem(entry.item, fullCandidate, lockMatch = true)
+        val allEpisodes = entry.seasons.flatMap { it.episodes }
+        val updatedEpisodes = svc.enrichEpisodes(fullCandidate, allEpisodes)
+        local.updateItemAndEpisodes(updatedItem, updatedEpisodes)
+    }
+
+    /** Clears metadata on [itemId] back to its parsed filename and locks it as unmatched. */
+    suspend fun clearMatchToFilename(itemId: String) {
+        val entry = local.getItemWithSeasons(itemId) ?: return
+        val item = entry.item
+        val fallbackTitle = item.parsedTitle.ifBlank { item.fileName ?: item.title }
+        val cleared = item.copy(
+            title = fallbackTitle,
+            tmdbId = null,
+            anilistId = null,
+            posterUrl = null,
+            backdropUrl = null,
+            overview = null,
+            rating = null,
+            genres = emptyList(),
+            runtimeMinutes = null,
+            cast = emptyList(),
+            matchLocked = true,
+        )
+        val resetEpisodes = entry.seasons.flatMap { it.episodes }.map { ep ->
+            ep.copy(
+                stillUrl = null,
+                overview = null,
+            )
+        }
+        local.updateItemAndEpisodes(cleared, resetEpisodes)
+    }
+
+    private suspend fun enrichUnmatchedInternal() {
+        val svc = metadata ?: return
+        val unmatched = local.getUnmatchedItems()
+        if (unmatched.isEmpty()) return
+
+        for ((index, entry) in unmatched.withIndex()) {
+            _scanState.value = ScanState.EnrichingMetadata(
+                currentTitle = entry.item.parsedTitle,
+                completed = index + 1,
+                total = unmatched.size,
+            )
+            runCatching {
+                val best = svc.findBestMatch(entry.item) ?: return@runCatching
+                val updatedItem = svc.applyCandidateToItem(entry.item, best, lockMatch = false)
+                val allEpisodes = entry.seasons.flatMap { it.episodes }
+                val updatedEpisodes = svc.enrichEpisodes(best, allEpisodes)
+                local.updateItemAndEpisodes(updatedItem, updatedEpisodes)
             }
         }
     }
@@ -166,8 +265,6 @@ class LibraryRepository(
             for (child in children) {
                 when {
                     child.isFolder -> {
-                        // If a child folder is already registered as its own dedicated LibrarySection,
-                        // don't double-scan it under the parent root section.
                         if (child.id !in skipSubfolderIds) {
                             crawl(child.id, relativePath + child.name)
                         }
@@ -308,10 +405,6 @@ class LibraryRepository(
             else -> null
         }
 
-        /**
-         * Matches `.srt/.ass/.ssa/.vtt` files in the same folder whose name matches the video stem.
-         * E.g. `Movie.2019.mkv` matches `Movie.2019.srt` and `Movie.2019.en.srt`.
-         */
         fun matchSidecarSubtitles(videoFileName: String, subtitlesInFolder: List<DriveItem>): List<SubtitleTrackRef> {
             if (subtitlesInFolder.isEmpty()) return emptyList()
             val stem = FilenameParser.stripVideoExtension(videoFileName).lowercase()

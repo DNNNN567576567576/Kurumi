@@ -48,9 +48,9 @@ object FilenameParser {
         """(?i)(?<![a-z0-9])(2160p|1080p|720p|576p|480p|4k|uhd|1920x1080|3840x2160|1280x720)(?![a-z0-9])""",
     )
 
-    // S02E05, S01E01E02, S01E01-E02, S01E01-02, S01.E05
+    // S02E05, S01E01E02, S01E01-E02, S09E203-E204-E205, S01E01-02, S01.E05
     private val SXXEXX_REGEX = Regex(
-        """(?i)(?:^|[\s._\-\[(])S(\d{1,2})[\s._-]*E(\d{1,4})(?:[\s._-]*(?:E|-E?|~)(\d{1,4}))?(?:v\d+)?(?=$|[\s._\])\-])""",
+        """(?i)(?:^|[\s._\-\[(])S(\d{1,2})[\s._-]*E(\d{1,4})(?:(?:[\s._-]*(?:E|-E?|~)\d{1,4})*[\s._-]*(?:E|-E?|~)(\d{1,4}))?(?:v\d+)?(?=$|[\s._\])\-])""",
     )
 
     // 1x05, 02x12 (avoiding 1920x1080 by restricting season <= 99 and episode <= 999)
@@ -116,6 +116,7 @@ object FilenameParser {
         // Editions / flags
         "proper", "repack", "rerip", "extended", "unrated", "remastered", "directors", "director's",
         "theatrical", "imax", "open", "matte", "criterion", "internal", "limited", "complete",
+        "yify", "yts",
         // Languages
         "japanese", "english", "eng", "jpn", "jap", "ita", "ger", "fre", "spa", "rus", "kor", "chi",
     )
@@ -479,6 +480,9 @@ object FilenameParser {
 
     private fun normalizeH264Tokens(input: String): String =
         input
+            .replace(Regex("(?i)\\b(?:\\d{1,2}(?:st|nd|rd|th)[\\s._-]+)?anniversary(?:[\\s._-]+edition)?\\b"), " ")
+            .replace(Regex("(?i)\\b(?:special|collector'?s|ultimate|deluxe)[\\s._-]+edition\\b"), " ")
+            .replace(Regex("(?i)\\bdirector'?s[\\s._-]+cut\\b"), " ")
             .replace(Regex("(?i)\\bH\\.264\\b"), "H264")
             .replace(Regex("(?i)\\bH\\.265\\b"), "H265")
             .replace(Regex("(?i)\\bDDP?\\.?5\\.1\\b"), "DDP5")

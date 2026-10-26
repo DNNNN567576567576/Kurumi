@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,19 +22,26 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -44,6 +52,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,21 +65,27 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kurumi.core.metadata.MetadataCandidate
 import app.kurumi.core.model.EpisodeItem
 import app.kurumi.core.model.LibrarySection
 import app.kurumi.core.model.MediaItem
 import app.kurumi.core.model.MediaItemWithSeasons
 import app.kurumi.core.model.SeasonGroup
 import app.kurumi.core.repository.ScanState
+import app.kurumi.core.ui.FixMatchUiState
 import app.kurumi.core.ui.LibraryUiState
 import app.kurumi.core.ui.LibraryViewModel
 import app.kurumi.ui.KurumiWordmark
+import coil.compose.AsyncImage
 import org.koin.androidx.compose.koinViewModel
 import java.util.Locale
 
@@ -82,6 +97,7 @@ fun LibraryScreen(
     vm: LibraryViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val fixMatch by vm.fixMatchState.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -96,7 +112,7 @@ fun LibraryScreen(
                             val secId = state.selectedSectionId
                             if (secId != null) vm.scanSection(secId) else vm.scanAll()
                         },
-                        enabled = state.scanState !is ScanState.Scanning,
+                        enabled = state.scanState == ScanState.Idle || state.scanState is ScanState.Error,
                     ) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Scan library")
                     }
@@ -150,10 +166,22 @@ fun LibraryScreen(
                     GroupedLibraryList(
                         state = state,
                         onPlay = onPlay,
+                        onFixMatch = vm::openFixMatch,
                     )
                 }
             }
         }
+    }
+
+    fixMatch?.let { fix ->
+        FixMatchDialog(
+            state = fix,
+            onQueryChange = vm::updateFixMatchQuery,
+            onSearch = { vm.searchFixMatch() },
+            onSelectCandidate = vm::applyFixMatch,
+            onClearToFilename = vm::clearFixMatchToFilename,
+            onDismiss = vm::closeFixMatch,
+        )
     }
 }
 
@@ -228,6 +256,40 @@ private fun ScanStatusBanner(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
         }
+        is ScanState.EnrichingMetadata -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Matching posters & metadata: ${scanState.currentTitle}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "${scanState.completed}/${scanState.total}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { scanState.completed.toFloat() / scanState.total.coerceAtLeast(1).toFloat() },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
         is ScanState.Error -> {
             Row(
                 modifier = Modifier
@@ -255,6 +317,7 @@ private fun ScanStatusBanner(
 private fun GroupedLibraryList(
     state: LibraryUiState,
     onPlay: (fileId: String, title: String) -> Unit,
+    onFixMatch: (MediaItem) -> Unit,
 ) {
     val expandedShows = remember { mutableStateMapOf<String, Boolean>() }
     val expandedSeasons = remember { mutableStateMapOf<String, Boolean>() }
@@ -275,6 +338,7 @@ private fun GroupedLibraryList(
                     entry = showWithSeasons,
                     expanded = isExpanded,
                     onToggleExpand = { expandedShows[showId] = !isExpanded },
+                    onFixMatch = { onFixMatch(showWithSeasons.item) },
                     isSeasonExpanded = { seasonNum ->
                         expandedSeasons["$showId:$seasonNum"] ?: (showWithSeasons.seasons.size == 1)
                     },
@@ -312,6 +376,7 @@ private fun GroupedLibraryList(
                         }
                         onPlay(fileId, title)
                     },
+                    onFixMatch = { onFixMatch(movieEntry.item) },
                 )
             }
         }
@@ -334,10 +399,41 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
+private fun PosterThumbnail(
+    posterUrl: String?,
+    isSeries: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.background,
+        modifier = modifier.size(width = 64.dp, height = 96.dp),
+    ) {
+        if (posterUrl != null) {
+            AsyncImage(
+                model = posterUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    if (isSeries) Icons.Filled.Tv else Icons.Filled.Movie,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SeriesGroupCard(
     entry: MediaItemWithSeasons,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
+    onFixMatch: () -> Unit,
     isSeasonExpanded: (Int) -> Boolean,
     onToggleSeason: (Int) -> Unit,
     onPlayEpisode: (EpisodeItem) -> Unit,
@@ -353,22 +449,10 @@ private fun SeriesGroupCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggleExpand)
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(12.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.background,
-                    modifier = Modifier.size(46.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Filled.Tv,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
+                PosterThumbnail(posterUrl = show.posterUrl, isSeries = true)
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -381,19 +465,49 @@ private fun SeriesGroupCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    if (show.genres.isNotEmpty()) {
+                        Text(
+                            text = show.genres.take(3).joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    show.overview?.let { overview ->
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = overview,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
                     MetaBadgesRow(
                         typeBadge = show.type.displayName,
+                        rating = show.rating,
                         resolution = show.resolution,
                         releaseGroup = show.releaseGroup,
                         hasSubtitles = false,
-                        extraText = "${entry.seasonCount} ${if (entry.seasonCount == 1) "season" else "seasons"} · ${entry.episodeCount} ${if (entry.episodeCount == 1) "episode" else "episodes"}",
+                        extraText = "${entry.seasonCount} ${if (entry.seasonCount == 1) "season" else "seasons"} · ${entry.episodeCount} ${if (entry.episodeCount == 1) "ep" else "eps"}",
                     )
                 }
-                Icon(
-                    if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = if (expanded) "Collapse" else "Expand",
-                )
+                IconButton(onClick = onFixMatch, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Filled.Edit,
+                        contentDescription = "Fix match",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                IconButton(onClick = onToggleExpand, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = if (expanded) "Collapse" else "Expand",
+                    )
+                }
             }
 
             AnimatedVisibility(visible = expanded) {
@@ -469,18 +583,47 @@ private fun EpisodeRow(
         modifier = Modifier.clickable(onClick = onPlay),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            ) {
-                Text(
-                    text = epLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                )
+            if (ep.stillUrl != null) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 88.dp, height = 50.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    AsyncImage(
+                        model = ep.stillUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.72f),
+                        shape = RoundedCornerShape(topStart = 8.dp, bottomEnd = 6.dp),
+                        modifier = Modifier.align(Alignment.TopStart),
+                    ) {
+                        Text(
+                            text = epLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                ) {
+                    Text(
+                        text = epLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                    )
+                }
             }
         },
         headlineContent = {
@@ -494,7 +637,15 @@ private fun EpisodeRow(
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
+                ep.overview?.let { overview ->
+                    Text(
+                        text = overview,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } ?: Text(
                     text = ep.fileName,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -503,6 +654,7 @@ private fun EpisodeRow(
                 )
                 MetaBadgesRow(
                     typeBadge = null,
+                    rating = null,
                     resolution = ep.resolution,
                     releaseGroup = ep.releaseGroup,
                     hasSubtitles = ep.sidecarSubtitles.isNotEmpty(),
@@ -524,6 +676,7 @@ private fun EpisodeRow(
 private fun MovieCard(
     item: MediaItem,
     onPlay: () -> Unit,
+    onFixMatch: () -> Unit,
 ) {
     Card(
         shape = RoundedCornerShape(14.dp),
@@ -535,22 +688,10 @@ private fun MovieCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(12.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.background,
-                modifier = Modifier.size(46.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Filled.Movie,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
+            PosterThumbnail(posterUrl = item.posterUrl, isSeries = false)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -563,7 +704,25 @@ private fun MovieCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                item.fileName?.let { raw ->
+                if (item.genres.isNotEmpty()) {
+                    Text(
+                        text = item.genres.take(3).joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                item.overview?.let { overview ->
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = overview,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } ?: item.fileName?.let { raw ->
                     Text(
                         text = raw,
                         style = MaterialTheme.typography.labelSmall,
@@ -572,29 +731,191 @@ private fun MovieCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(6.dp))
                 MetaBadgesRow(
                     typeBadge = item.type.displayName,
+                    rating = item.rating,
                     resolution = item.resolution,
                     releaseGroup = item.releaseGroup,
                     hasSubtitles = item.sidecarSubtitles.isNotEmpty(),
                     extraText = item.fileSize?.let(::formatSize),
                 )
             }
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                Icons.Filled.PlayArrow,
-                contentDescription = "Play",
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            IconButton(onClick = onFixMatch, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = "Fix match",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            IconButton(onClick = onPlay, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    Icons.Filled.PlayArrow,
+                    contentDescription = "Play",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
+}
+
+@Composable
+fun FixMatchDialog(
+    state: FixMatchUiState,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onSelectCandidate: (MetadataCandidate) -> Unit,
+    onClearToFilename: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column {
+                Text("Fix Match", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    text = state.targetItem.fileName ?: state.targetItem.parsedTitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = onQueryChange,
+                    label = { Text("Search title") },
+                    singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = onSearch) {
+                            Icon(Icons.Filled.Search, contentDescription = "Search")
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                when {
+                    state.loading || state.applying -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(strokeWidth = 2.dp)
+                        }
+                    }
+                    state.results.isEmpty() -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(140.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "No matches found. Try another title or tap \"Use Filename\".",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 320.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(state.results, key = { it.externalId }) { candidate ->
+                                Card(
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.background,
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onSelectCandidate(candidate) },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(8.dp),
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        PosterThumbnail(
+                                            posterUrl = candidate.posterUrl,
+                                            isSeries = candidate.isSeries,
+                                            modifier = Modifier.size(width = 48.dp, height = 72.dp),
+                                        )
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = buildString {
+                                                    append(candidate.title)
+                                                    candidate.year?.let { append(" ($it)") }
+                                                },
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                SmallBadge(candidate.provider.name, highlight = true)
+                                                candidate.rating?.let { r ->
+                                                    Text(
+                                                        text = String.format(Locale.US, "★ %.1f", r),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = Color(0xFFFFC107),
+                                                    )
+                                                }
+                                            }
+                                            candidate.overview?.let { ov ->
+                                                Spacer(Modifier.height(2.dp))
+                                                Text(
+                                                    text = ov,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+        dismissButton = {
+            TextButton(onClick = onClearToFilename) {
+                Text("Use Filename (Unmatch)")
+            }
+        },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MetaBadgesRow(
     typeBadge: String?,
+    rating: Double?,
     resolution: String?,
     releaseGroup: String?,
     hasSubtitles: Boolean,
@@ -605,6 +926,31 @@ private fun MetaBadgesRow(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         typeBadge?.let { SmallBadge(it, highlight = true) }
+        rating?.let { r ->
+            Surface(
+                shape = RoundedCornerShape(4.dp),
+                color = Color(0xFF2B2308),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Star,
+                        contentDescription = null,
+                        modifier = Modifier.size(11.dp),
+                        tint = Color(0xFFFFC107),
+                    )
+                    Text(
+                        text = String.format(Locale.US, "%.1f", r),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFFFFC107),
+                    )
+                }
+            }
+        }
         resolution?.uppercase()?.let { SmallBadge(it) }
         releaseGroup?.let { SmallBadge(it) }
         if (hasSubtitles) {
@@ -681,7 +1027,7 @@ private fun EmptyLibraryState(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (loading) {
-                androidx.compose.material3.CircularProgressIndicator(strokeWidth = 2.dp)
+                CircularProgressIndicator(strokeWidth = 2.dp)
                 Spacer(Modifier.height(4.dp))
             }
             Text(

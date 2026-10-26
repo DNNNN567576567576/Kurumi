@@ -10,6 +10,13 @@ data class SubtitleTrackRef(
     val language: String? = null,
 )
 
+@Serializable
+data class CastMember(
+    val name: String,
+    val character: String? = null,
+    val photoUrl: String? = null,
+)
+
 /**
  * A library entry: either a standalone movie ([isSeries] == false, [driveFileId] != null)
  * or a show/series container ([isSeries] == true, episodes stored as [EpisodeItem]).
@@ -31,7 +38,7 @@ data class MediaItem(
     val releaseGroup: String? = null,
     val sidecarSubtitles: List<SubtitleTrackRef> = emptyList(),
     val addedAt: Long = 0L,
-    // Metadata fields populated in Phase 3 (TMDB / AniList)
+    // Metadata fields populated in Phase 3 (TMDB / AniList / Fallbacks)
     val tmdbId: Int? = null,
     val anilistId: Int? = null,
     val posterUrl: String? = null,
@@ -40,6 +47,7 @@ data class MediaItem(
     val rating: Double? = null,
     val genres: List<String> = emptyList(),
     val runtimeMinutes: Int? = null,
+    val cast: List<CastMember> = emptyList(),
     val matchLocked: Boolean = false,
 )
 

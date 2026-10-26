@@ -1,6 +1,7 @@
 package app.kurumi.data.db
 
 import app.kurumi.core.data.LibraryLocalDataSource
+import app.kurumi.core.model.CastMember
 import app.kurumi.core.model.EpisodeItem
 import app.kurumi.core.model.LibrarySection
 import app.kurumi.core.model.MediaItem
@@ -61,6 +62,31 @@ class RoomLibraryLocalDataSource(
 
     override suspend fun removeSection(folderId: String) {
         dao.removeSectionAndContent(folderId)
+    }
+
+    override suspend fun getItemWithSeasons(itemId: String): MediaItemWithSeasons? {
+        val entity = dao.getItemById(itemId) ?: return null
+        val episodes = dao.getEpisodesForItem(itemId).map { it.toDomain() }
+        return MediaItemWithSeasons(
+            item = entity.toDomain(),
+            seasons = groupSeasons(episodes),
+        )
+    }
+
+    override suspend fun getUnmatchedItems(): List<MediaItemWithSeasons> =
+        dao.getUnmatchedItems().map { entity ->
+            val episodes = dao.getEpisodesForItem(entity.id).map { it.toDomain() }
+            MediaItemWithSeasons(
+                item = entity.toDomain(),
+                seasons = groupSeasons(episodes),
+            )
+        }
+
+    override suspend fun updateItemAndEpisodes(item: MediaItem, episodes: List<EpisodeItem>) {
+        dao.updateItemAndEpisodes(
+            item = item.toEntity(),
+            episodes = episodes.map { it.toEntity() },
+        )
     }
 
     override suspend fun replaceSectionContent(
@@ -128,6 +154,7 @@ class RoomLibraryLocalDataSource(
         rating = rating,
         genres = runCatching { json.decodeFromString<List<String>>(genresJson) }.getOrDefault(emptyList()),
         runtimeMinutes = runtimeMinutes,
+        cast = runCatching { json.decodeFromString<List<CastMember>>(castJson) }.getOrDefault(emptyList()),
         matchLocked = matchLocked,
     )
 
@@ -155,6 +182,7 @@ class RoomLibraryLocalDataSource(
         rating = rating,
         genresJson = json.encodeToString(genres),
         runtimeMinutes = runtimeMinutes,
+        castJson = json.encodeToString(cast),
         matchLocked = matchLocked,
     )
 
