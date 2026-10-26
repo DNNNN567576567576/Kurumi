@@ -117,8 +117,8 @@ private fun KurumiNavHost(
                                     contentDescription = dest.label,
                                     filterQuality = FilterQuality.None,
                                     modifier = Modifier
-                                        .size(if (selected) 28.dp else 24.dp)
-                                        .alpha(if (selected) 1f else 0.55f),
+                                        .size(if (selected) 32.dp else 28.dp)
+                                        .alpha(if (selected) 1f else 0.65f),
                                 )
                             },
                             label = {
