@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "Kurumi"
 include(":core")
 include(":app")
+include(":desktop")

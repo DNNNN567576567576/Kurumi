@@ -1,37 +1,46 @@
-# Kurumi – progress
+# Kurumi – Progress
 
 ## Phase 1 – Skeleton + auth + one video  ✅ (verified on device)
-Done
 - Multi-module Gradle project: `:core` (pure Kotlin/JVM, no Android imports) + `:app` (Android, Compose, Media3).
-- Google Drive authorization with Play services `AuthorizationClient`, scope `drive.readonly` only;
-  silent token refresh on every launch, forced refresh on 401.
-- Drive REST v3 client on Ktor: paginated `files.list` (pageSize 1000), shortcut resolution,
-  shared-drive flags, concurrency cap (4), exponential backoff on rate limits / 5xx,
-  clear message for "download quota exceeded".
+- Google Drive authorization with Play services `AuthorizationClient`, scope `drive.readonly` only; silent token refresh on every launch, forced refresh on 401.
+- Drive REST v3 client on Ktor: paginated `files.list` (pageSize 1000), shortcut resolution, shared-drive flags, concurrency cap (4), exponential backoff on rate limits / 5xx, clear message for "download quota exceeded".
 - Folder browser starting in `My Drive/Kurumi`, breadcrumbs, pull-to-refresh.
-- Player: ExoPlayer with a custom Drive `DataSource` (Bearer header + HTTP Range => native seeking,
-  retry-once on 401), immersive full screen, keep-awake, survives rotation, error overlay with Retry.
+- Player: ExoPlayer with a custom Drive `DataSource` (Bearer header + HTTP Range => native seeking, retry-once on 401), immersive full screen, keep-awake, survives rotation, error overlay with Retry.
 - Unit tests: `DriveCallExecutorTest` (401 refresh, backoff, quota), `DriveApiTest` (paging, shortcuts, retry).
 
-## Phase 2 – Library scan + parser + DB  ✅ (code complete, ready to verify on device)
-Done
-- **Database selection & justification**: Room (`androidx.room` 2.6.1 with KSP) in `:app` implementing a pure-Kotlin `LibraryLocalDataSource` interface in `:core`. This gives native reactive `Flow` queries on Android while keeping `:core` (`LibraryRepository`, `FilenameParser`, `LibraryViewModel`, `BrowserViewModel`) 100% platform-neutral and testable with `FakeLibraryLocalDataSource`. Schema already includes columns for Phase 3 metadata/overrides and Phase 5 watch progress.
-- **Filename parser (`FilenameParser` in `:core`)**:
-  - Parses movies (`Movie.Name.2019.1080p.BluRay.x265-GRP.mkv`, numeric titles like `1917`, `2001 A Space Odyssey`, `Blade Runner 2049`, hyphenated titles like `Spider-Man`), TV episodes (`S02E05`, `S01E01E02`, `S02E14-E15`, `1x01`, `Season 1 Episode 4`), anime absolute & seasonal numbering (`[SubsPlease] Title - 05 (1080p) [CRC].mkv`, `2nd Season - 05`, `24v2`, underscore fansubs), and folder-based structures (`Show Name/Season 2/Episode 5.mkv`, `Specials`).
-  - Strips resolution, source, codec, audio, edition, CRC32, and fansub tags while extracting resolution (`1080p`, `2160p`) and release group.
-  - **45 realistic unit tests** in `FilenameParserTest` (all passing).
-- **Recursive library scanner (`LibraryRepository` in `:core`)**:
-  - Auto-discovers `My Drive/Kurumi` subfolders (`Movies`, `TV Shows`, `Anime`, `Cartoons`) or direct videos in `Kurumi`.
-  - Crawls chosen root folders recursively, avoids shortcut cycles, pairs sidecar `.srt/.ass/.ssa/.vtt` subtitles in the same folder, and groups episodes by Show → Season → Episode.
-  - Unit tests in `LibraryRepositoryTest` covering recursive crawl, season grouping, and subtitle pairing.
-- **UI (`LibraryScreen` + updated `BrowserScreen`)**:
-  - Section filter chips (`All`, `Movies`, `TV Shows`, `Anime`, `Cartoons`) + live scan progress banner.
-  - Plain grouped list view: expandable Show cards → expandable Season blocks → Episode rows, plus Movie cards.
-  - Drive Folder Browser lets you assign any folder to `Movies`, `TV Shows`, `Anime`, or `Cartoons` (or remove it) and triggers a scan.
+## Phase 2 – Library scan + parser + DB  ✅ (verified on device)
+- Room (`androidx.room` 2.6.1 with KSP) in `:app` implementing a pure-Kotlin `LibraryLocalDataSource` interface in `:core`.
+- `FilenameParser` in `:core` with **47 unit tests** (`FilenameParserTest`) covering movies, numeric titles, hyphenated titles, multi-episode ranges (`S09E203-E204-E205`), anime fansub naming, and folder structures.
+- Recursive library crawler (`LibraryRepository` in `:core`) auto-discovering `My Drive/Kurumi` subfolders (`Movies`, `TV`, `Anime`, `Cartoons`), avoiding shortcut cycles, pairing sidecar `.srt/.ass/.ssa/.vtt` subtitles, and grouping episodes by Show → Season → Episode.
 
-Next (Phase 3)
-- TMDB & AniList metadata client in `:core`, automatic title+year fuzzy matching, poster/backdrop/episode still caching with Coil, and manual "Fix Match" search & override flow.
+## Phase 3 – Metadata + posters + manual Fix Match  ✅ (verified on device)
+- `MetadataMatcher` fuzzy title + year + alternate title scoring with unit tests (`MetadataMatcherTest`).
+- `TmdbClient` (v4 Bearer token and v3 API key support), `AniListClient` (keyless GraphQL for anime), and `PublicFallbackClient` (keyless IMDb suggestion + Wikipedia REST summary for movies, TVMaze API for TV shows & episode titles/stills).
+- `MetadataService` orchestrating automatic matching, episode enrichment, and manual `FixMatchDialog` overrides with `matchLocked`.
+- Coil `ImageLoader` configured with 250 MB disk cache.
 
-Known issues / notes
-- `RoomDatabase` currently uses `fallbackToDestructiveMigration()` during early development phases.
-- Metadata (posters, overviews, ratings) is not fetched yet; items display parsed titles, years, resolutions, and release groups until Phase 3.
+## Phase 4 – Netflix-style UI (Home, Grids, Details)  ✅ (verified on device)
+- `HomeScreen`: Featured Hero banner (backdrop, rating, genres, Play & Details actions), `Continue Watching` horizontal row with progress bars, `Recently Added`, `Movies`, `TV Shows`, `Anime`, `Cartoons`, and dynamic `By Genre` rows.
+- `LibraryGridScreen`: Adaptive poster grid with real-time search bar (title, genre, cast), sort menu (`Title A–Z`, `Release Year`, `Date Added`, `Rating`), type filter chips, watched/unwatched filter chips, and genre filter chips.
+- `DetailsScreen`: Full-bleed backdrop + poster header, metadata badges, primary `Play` / `Resume SxxExx` button with progress bar, `Mark Watched` / `Watched` toggle, `Fix Match` trigger, horizontal cast row, season selector chips, and episode cards with stills, overviews, progress bars, and per-episode watched toggles.
+
+## Phase 5 – Full Player (subtitles, tracks, progress, next episode)  ✅ (verified on device)
+- `PlayerViewModel` & `PlayerScreen`:
+  - Loads `PlaybackContext` with resume position, sidecar `.srt/.ass/.ssa/.vtt` subtitle configurations, and next episode metadata.
+  - Custom Netflix-style full-screen overlay with auto-hide, double-tap left/right (±10s seek), vertical drag left (screen brightness) & right (audio volume) with live HUD pill.
+  - Audio & Subtitle (embedded + sidecar) track selection dialog.
+  - Playback speed selector (`0.5x` – `2.0x`).
+  - Picture-in-Picture (`enterPictureInPictureMode`) button & lifecycle handling.
+  - Next Episode button + 5-second auto-play countdown overlay when an episode finishes.
+  - Watch progress persisted every 10 seconds during playback and on pause/stop/exit, powering `Continue Watching` and `Up Next` episode promotion.
+
+## Phase 6 – Incremental updates, Settings, polish, release build  ✅ (verified on device)
+- Incremental sync via Google Drive `changes.getStartPageToken` and `changes.list` (`LibraryRepository.syncIncremental()`), falling back to full scan only when needed.
+- `SettingsScreen`: Connected Google Drive account status & Sign Out, Quick Sync vs Full Re-scan, Library section management, TMDB API token & metadata language (`en-US`, `ja-JP`, `ka-GE`) configuration, and Image Cache size limit (`100MB`–`1000MB`) + Clear Cache.
+- Bottom navigation bar (`Home`, `Library`, `Folders`, `Settings`).
+- R8-minified release APK (`:app:assembleRelease`) verified with zero errors.
+
+## Phase 7 – Desktop target (Windows)  ✅ (built & tested)
+- `:desktop` module (`Compose Multiplatform for Desktop` + `uk.co.caprica:vlcj`) sharing `:core` (`DriveApi`, `FilenameParser`, `MetadataService`, `LibraryRepository`, `LibraryViewModel`, `SettingsViewModel`, `DetailsUiState`).
+- `JsonLibraryLocalDataSource` persisting sections, items, episodes, watch progress, and settings to `~/.kurumi/desktop-library.json` (verified by `JsonLibraryLocalDataSourceTest`).
+- `LocalDriveStreamProxy` loopback HTTP Range proxy injecting Google Drive `Authorization: Bearer` headers for native `vlcj` / external VLC streaming and seeking.
