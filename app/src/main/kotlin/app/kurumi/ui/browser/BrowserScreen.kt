@@ -85,14 +85,24 @@ fun BrowserScreen(
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Library")
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_back),
+                                contentDescription = "Back to Library",
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(22.dp),
+                            )
                         }
                     }
                 },
-                title = { Text("Drive Folders", fontWeight = FontWeight.Bold) },
+                title = { Text("Drive Folders", fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace) },
                 actions = {
                     IconButton(onClick = vm::reload) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
+                            contentDescription = "Refresh",
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -106,7 +116,7 @@ fun BrowserScreen(
                     onClick = { showSectionDialog = true },
                     icon = {
                         Image(
-                            bitmap = ImageBitmap.imageResource(if (section != null) R.drawable.kurumi_expr_wink else R.drawable.pixel_cloud),
+                            bitmap = ImageBitmap.imageResource(if (section != null) R.drawable.kurumi_expr_wink else R.drawable.pixel_folder),
                             contentDescription = null,
                             filterQuality = FilterQuality.None,
                             modifier = Modifier.size(24.dp),
@@ -242,13 +252,14 @@ private fun Breadcrumbs(state: BrowserState, onClick: (Int) -> Unit) {
         itemsIndexed(state.path) { index, folder ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (index > 0) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Image(
+                        bitmap = ImageBitmap.imageResource(R.drawable.pixel_chevron_right),
+                        contentDescription = null,
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.size(12.dp),
                     )
                 }
-                AssistChip(onClick = { onClick(index) }, label = { Text(folder.name, maxLines = 1) })
+                AssistChip(onClick = { onClick(index) }, label = { Text(folder.name, maxLines = 1, fontFamily = FontFamily.Monospace) })
             }
         }
     }
@@ -275,7 +286,7 @@ private fun FileList(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             val iconRes = if (item.isFolder) {
-                                if (section != null) R.drawable.pixel_book else R.drawable.pixel_cloud
+                                if (section != null) R.drawable.pixel_book else R.drawable.pixel_folder
                             } else {
                                 R.drawable.pixel_cat_head
                             }
@@ -300,9 +311,11 @@ private fun FileList(
                     }
                 },
                 trailingContent = {
-                    Icon(
-                        if (item.isFolder) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Filled.PlayArrow,
+                    Image(
+                        bitmap = ImageBitmap.imageResource(if (item.isFolder) R.drawable.pixel_chevron_right else R.drawable.pixel_play),
                         contentDescription = if (item.isFolder) "Open" else "Play",
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.size(16.dp),
                     )
                 },
             )

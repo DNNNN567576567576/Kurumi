@@ -74,9 +74,9 @@ private enum class TopDestination(
     val label: String,
     val iconRes: Int,
 ) {
-    HOME("home", "Home", R.drawable.pixel_cat_head),
+    HOME("home", "Home", R.drawable.pixel_home),
     LIBRARY("library", "Library", R.drawable.pixel_book),
-    BROWSER("browser", "Folders", R.drawable.pixel_cloud),
+    BROWSER("browser", "Folders", R.drawable.pixel_folder),
     SETTINGS("settings", "Settings", R.drawable.pixel_gear),
 }
 

@@ -104,12 +104,22 @@ fun DetailsScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_back),
+                            contentDescription = "Back",
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                 },
                 actions = {
                     IconButton(onClick = vm::openFixMatch) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Fix Match")
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_gear),
+                            contentDescription = "Fix Match",
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -200,10 +210,10 @@ fun DetailsScreen(
                                     item.resolution?.uppercase()?.let { SmallBadge(it) }
                                     item.rating?.let { rating ->
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                Icons.Filled.Star,
+                                            Image(
+                                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_star),
                                                 contentDescription = null,
-                                                tint = Color(0xFFFFC107),
+                                                filterQuality = FilterQuality.None,
                                                 modifier = Modifier.size(14.dp),
                                             )
                                             Spacer(Modifier.width(2.dp))
@@ -512,13 +522,13 @@ private fun DetailsEpisodeCard(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }
-                    Icon(
-                        Icons.Filled.PlayArrow,
+                    Image(
+                        bitmap = ImageBitmap.imageResource(R.drawable.pixel_play),
                         contentDescription = "Play",
-                        tint = Color.White,
+                        filterQuality = FilterQuality.None,
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .size(28.dp),
+                            .size(24.dp),
                     )
                     if (fraction > 0.02f) {
                         LinearProgressIndicator(

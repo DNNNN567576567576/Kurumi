@@ -78,7 +78,12 @@ fun LibraryGridScreen(
                 actions = {
                     Box {
                         IconButton(onClick = { showSortMenu = true }) {
-                            Icon(Icons.Filled.Sort, contentDescription = "Sort library")
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_sort),
+                                contentDescription = "Sort library",
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(22.dp),
+                            )
                         }
                         DropdownMenu(
                             expanded = showSortMenu,
@@ -90,6 +95,7 @@ fun LibraryGridScreen(
                                         Text(
                                             text = if (state.sortOption == option) "✓ ${option.label}" else option.label,
                                             fontWeight = if (state.sortOption == option) FontWeight.Bold else FontWeight.Normal,
+                                            fontFamily = FontFamily.Monospace,
                                         )
                                     },
                                     onClick = {
@@ -104,7 +110,12 @@ fun LibraryGridScreen(
                         onClick = vm::scanAll,
                         enabled = state.scanState == ScanState.Idle || state.scanState is ScanState.Error,
                     ) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Re-scan library")
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
+                            contentDescription = "Re-scan library",
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -120,13 +131,25 @@ fun LibraryGridScreen(
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = vm::updateSearchQuery,
-                placeholder = { Text("Search title, genre, cast…") },
+                placeholder = { Text("Search title, genre, cast…", fontFamily = FontFamily.Monospace) },
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = {
+                    Image(
+                        bitmap = ImageBitmap.imageResource(R.drawable.pixel_search),
+                        contentDescription = null,
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 trailingIcon = {
                     if (state.searchQuery.isNotEmpty()) {
                         IconButton(onClick = { vm.updateSearchQuery("") }) {
-                            Icon(Icons.Filled.Clear, contentDescription = "Clear search")
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_clear),
+                                contentDescription = "Clear search",
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 },

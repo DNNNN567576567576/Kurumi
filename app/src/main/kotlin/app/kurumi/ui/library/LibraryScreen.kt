@@ -111,7 +111,12 @@ fun LibraryScreen(
                 title = { KurumiWordmark(24) },
                 actions = {
                     IconButton(onClick = onOpenBrowser) {
-                        Icon(Icons.Filled.FolderOpen, contentDescription = "Browse Drive folders")
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_folder),
+                            contentDescription = "Browse Drive folders",
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                     IconButton(
                         onClick = {
@@ -120,7 +125,12 @@ fun LibraryScreen(
                         },
                         enabled = state.scanState == ScanState.Idle || state.scanState is ScanState.Error,
                     ) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Scan library")
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
+                            contentDescription = "Scan library",
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -221,7 +231,14 @@ private fun SectionFilterBar(
             FilterChip(
                 selected = false,
                 onClick = onAddSection,
-                leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                leadingIcon = {
+                    Image(
+                        bitmap = ImageBitmap.imageResource(R.drawable.pixel_plus),
+                        contentDescription = null,
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
                 label = { Text("Folders") },
             )
         }
@@ -801,7 +818,12 @@ fun FixMatchDialog(
                     singleLine = true,
                     trailingIcon = {
                         IconButton(onClick = onSearch) {
-                            Icon(Icons.Filled.Search, contentDescription = "Search")
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_search),
+                                contentDescription = "Search",
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

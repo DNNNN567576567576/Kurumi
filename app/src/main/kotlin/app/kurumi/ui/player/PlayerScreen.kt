@@ -59,7 +59,12 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontFamily
+import app.kurumi.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -340,9 +345,14 @@ fun PlayerScreen(
                                 contentColor = Color.Black,
                             ),
                         ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Play Now", fontWeight = FontWeight.Bold)
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_play),
+                                contentDescription = null,
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Play Now", fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         }
                         TextButton(onClick = vm::cancelNextEpisodeCountdown) {
                             Text("Cancel", color = Color.White)
@@ -434,7 +444,12 @@ private fun PlayerControlsOverlay(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Image(
+                    bitmap = ImageBitmap.imageResource(R.drawable.pixel_back),
+                    contentDescription = "Back",
+                    filterQuality = FilterQuality.None,
+                    modifier = Modifier.size(24.dp),
+                )
             }
             Text(
                 text = state.title,
@@ -449,13 +464,28 @@ private fun PlayerControlsOverlay(
                     .padding(horizontal = 8.dp),
             )
             IconButton(onClick = onOpenTracks) {
-                Icon(Icons.Filled.Subtitles, contentDescription = "Audio & Subtitles", tint = Color.White)
+                Image(
+                    bitmap = ImageBitmap.imageResource(R.drawable.pixel_subtitles),
+                    contentDescription = "Audio & Subtitles",
+                    filterQuality = FilterQuality.None,
+                    modifier = Modifier.size(22.dp),
+                )
             }
             IconButton(onClick = onOpenSpeed) {
-                Icon(Icons.Filled.Speed, contentDescription = "Playback speed", tint = Color.White)
+                Image(
+                    bitmap = ImageBitmap.imageResource(R.drawable.pixel_speed),
+                    contentDescription = "Playback speed",
+                    filterQuality = FilterQuality.None,
+                    modifier = Modifier.size(22.dp),
+                )
             }
             IconButton(onClick = onEnterPip) {
-                Icon(Icons.Filled.PictureInPictureAlt, contentDescription = "Picture in Picture", tint = Color.White)
+                Image(
+                    bitmap = ImageBitmap.imageResource(R.drawable.pixel_pip),
+                    contentDescription = "Picture in Picture",
+                    filterQuality = FilterQuality.None,
+                    modifier = Modifier.size(22.dp),
+                )
             }
         }
 
@@ -471,10 +501,10 @@ private fun PlayerControlsOverlay(
                     .size(56.dp)
                     .background(Color(0xFF271940).copy(alpha = 0.75f), CircleShape),
             ) {
-                Icon(
-                    Icons.Filled.Replay10,
+                Image(
+                    bitmap = ImageBitmap.imageResource(R.drawable.pixel_rewind10),
                     contentDescription = "Rewind 10 seconds",
-                    tint = Color.White,
+                    filterQuality = FilterQuality.None,
                     modifier = Modifier.size(32.dp),
                 )
             }
@@ -485,11 +515,11 @@ private fun PlayerControlsOverlay(
                     .size(72.dp)
                     .background(KurumiRed, CircleShape),
             ) {
-                Icon(
-                    if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                Image(
+                    bitmap = ImageBitmap.imageResource(if (state.isPlaying) R.drawable.pixel_pause else R.drawable.pixel_play),
                     contentDescription = if (state.isPlaying) "Pause" else "Play",
-                    tint = Color.White,
-                    modifier = Modifier.size(40.dp),
+                    filterQuality = FilterQuality.None,
+                    modifier = Modifier.size(36.dp),
                 )
             }
 
@@ -499,10 +529,10 @@ private fun PlayerControlsOverlay(
                     .size(56.dp)
                     .background(Color(0xFF271940).copy(alpha = 0.75f), CircleShape),
             ) {
-                Icon(
-                    Icons.Filled.Forward10,
+                Image(
+                    bitmap = ImageBitmap.imageResource(R.drawable.pixel_forward10),
                     contentDescription = "Forward 10 seconds",
-                    tint = Color.White,
+                    filterQuality = FilterQuality.None,
                     modifier = Modifier.size(32.dp),
                 )
             }
@@ -568,9 +598,14 @@ private fun PlayerControlsOverlay(
                     }
                     if (state.nextEpisode != null) {
                         TextButton(onClick = onNextEpisode) {
-                            Icon(Icons.Filled.SkipNext, contentDescription = null, tint = Color.White)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Next Episode", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_next),
+                                contentDescription = null,
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Next Episode", color = Color.White, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
                         }
                     }
                 }
@@ -615,9 +650,9 @@ private fun TrackSelectionDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(track.label, style = MaterialTheme.typography.bodyMedium)
+                            Text(track.label, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
                             if (track.selected) {
-                                Icon(Icons.Filled.Check, contentDescription = null, tint = KurumiRed)
+                                Text("✓", color = KurumiRed, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                             }
                         }
                     }
@@ -646,9 +681,9 @@ private fun TrackSelectionDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Off", style = MaterialTheme.typography.bodyMedium)
+                        Text("Off", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
                         if (state.subtitlesDisabled || state.subtitleTracks.none { it.selected }) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = KurumiRed)
+                            Text("✓", color = KurumiRed, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         }
                     }
                 }
@@ -665,9 +700,9 @@ private fun TrackSelectionDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(sub.label, style = MaterialTheme.typography.bodyMedium)
+                        Text(sub.label, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
                         if (sub.selected && !state.subtitlesDisabled) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = KurumiRed)
+                            Text("✓", color = KurumiRed, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         }
                     }
                 }
@@ -703,9 +738,10 @@ private fun SpeedSelectionDialog(
                         Text(
                             text = if (speed == 1.0f) "1.0x (Normal)" else "${speed}x",
                             style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = FontFamily.Monospace,
                         )
                         if (currentSpeed == speed) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = KurumiRed)
+                            Text("✓", color = KurumiRed, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                         }
                     }
                 }

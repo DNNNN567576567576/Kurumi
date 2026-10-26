@@ -88,7 +88,7 @@ fun HomeScreen(
                 actions = {
                     IconButton(onClick = onOpenBrowser) {
                         Image(
-                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_cloud),
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_folder),
                             contentDescription = "Browse Drive folders",
                             filterQuality = FilterQuality.None,
                             modifier = Modifier.size(24.dp),
@@ -98,7 +98,12 @@ fun HomeScreen(
                         onClick = vm::scanAll,
                         enabled = state.scanState == ScanState.Idle || state.scanState is ScanState.Error,
                     ) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Scan library")
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
+                            contentDescription = "Scan library",
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -327,15 +332,25 @@ private fun HeroBanner(
                         contentColor = Color(0xFF12071F),
                     ),
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Image(
+                        bitmap = ImageBitmap.imageResource(R.drawable.pixel_play),
+                        contentDescription = null,
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.size(18.dp),
+                    )
                     Spacer(Modifier.width(6.dp))
-                    Text("Play", fontWeight = FontWeight.ExtraBold)
+                    Text("Play", fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
                 }
 
                 OutlinedButton(onClick = onDetails) {
-                    Icon(Icons.Filled.Info, contentDescription = null)
+                    Image(
+                        bitmap = ImageBitmap.imageResource(R.drawable.pixel_info),
+                        contentDescription = null,
+                        filterQuality = FilterQuality.None,
+                        modifier = Modifier.size(16.dp),
+                    )
                     Spacer(Modifier.width(6.dp))
-                    Text("Details")
+                    Text("Details", fontFamily = FontFamily.Monospace)
                 }
             }
         }
@@ -426,13 +441,13 @@ private fun ContinueWatchingCard(
                     color = Color.Black.copy(alpha = 0.7f),
                     modifier = Modifier.align(Alignment.Center),
                 ) {
-                    Icon(
-                        Icons.Filled.PlayArrow,
+                    Image(
+                        bitmap = ImageBitmap.imageResource(R.drawable.pixel_play),
                         contentDescription = "Resume",
-                        tint = Color.White,
+                        filterQuality = FilterQuality.None,
                         modifier = Modifier
                             .padding(10.dp)
-                            .size(28.dp),
+                            .size(24.dp),
                     )
                 }
                 if (entry.progress.fraction > 0f) {
@@ -472,10 +487,10 @@ private fun ContinueWatchingCard(
                         )
                     }
                 }
-                Icon(
-                    Icons.Filled.Info,
+                Image(
+                    bitmap = ImageBitmap.imageResource(R.drawable.pixel_info),
                     contentDescription = "Details",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    filterQuality = FilterQuality.None,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -592,11 +607,11 @@ fun PosterCard(
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            Icons.Filled.Star,
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_star),
                             contentDescription = null,
-                            tint = Color(0xFFFFC107),
-                            modifier = Modifier.size(11.dp),
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(13.dp),
                         )
                         Spacer(Modifier.width(2.dp))
                         Text(

@@ -159,9 +159,14 @@ fun SettingsScreen(
                             }
                         }
                         OutlinedButton(onClick = onSignOut) {
-                            Icon(Icons.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_logout),
+                                contentDescription = null,
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(18.dp),
+                            )
                             Spacer(Modifier.width(6.dp))
-                            Text("Sign Out")
+                            Text("Sign Out", fontFamily = FontFamily.Monospace)
                         }
                     }
                 }
@@ -194,7 +199,7 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f),
                         ) {
                             Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_gear),
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
                                 contentDescription = null,
                                 filterQuality = FilterQuality.None,
                                 modifier = Modifier.size(18.dp),
@@ -210,9 +215,14 @@ fun SettingsScreen(
                         onClick = onOpenBrowser,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_plus),
+                            contentDescription = null,
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(18.dp),
+                        )
                         Spacer(Modifier.width(6.dp))
-                        Text("Add / Assign Folder from Drive")
+                        Text("Add / Assign Folder from Drive", fontFamily = FontFamily.Monospace)
                     }
 
                     if (state.sections.isNotEmpty()) {
@@ -264,14 +274,24 @@ fun SettingsScreen(
                                 savedBanner = "Saved metadata settings."
                             },
                         ) {
-                            Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_gear),
+                                contentDescription = null,
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(18.dp),
+                            )
                             Spacer(Modifier.width(6.dp))
-                            Text("Save")
+                            Text("Save", fontFamily = FontFamily.Monospace)
                         }
                         OutlinedButton(onClick = vm::retryUnmatchedMetadata) {
-                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Image(
+                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
+                                contentDescription = null,
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier.size(18.dp),
+                            )
                             Spacer(Modifier.width(6.dp))
-                            Text("Match Unmatched")
+                            Text("Match Unmatched", fontFamily = FontFamily.Monospace)
                         }
                     }
                     savedBanner?.let { msg ->
@@ -309,9 +329,14 @@ fun SettingsScreen(
                             cacheBytes = computeImageCacheBytes(context)
                         },
                     ) {
-                        Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_trash),
+                            contentDescription = null,
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier.size(18.dp),
+                        )
                         Spacer(Modifier.width(6.dp))
-                        Text("Clear Image Cache")
+                        Text("Clear Image Cache", fontFamily = FontFamily.Monospace)
                     }
                 }
             }
@@ -410,10 +435,20 @@ private fun SectionRow(
             )
         }
         IconButton(onClick = onRescan) {
-            Icon(Icons.Filled.Refresh, contentDescription = "Re-scan section", modifier = Modifier.size(18.dp))
+            Image(
+                bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
+                contentDescription = "Re-scan section",
+                filterQuality = FilterQuality.None,
+                modifier = Modifier.size(18.dp),
+            )
         }
         IconButton(onClick = onRemove) {
-            Icon(Icons.Filled.Delete, contentDescription = "Remove section", modifier = Modifier.size(18.dp))
+            Image(
+                bitmap = ImageBitmap.imageResource(R.drawable.pixel_trash),
+                contentDescription = "Remove section",
+                filterQuality = FilterQuality.None,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }
