@@ -1,0 +1,22 @@
+# Gradle / build
+.gradle/
+build/
+**/build/
+.kotlin/
+captures/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Secrets - NEVER commit
+local.properties
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+.env
+.env.*

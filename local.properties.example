@@ -1,0 +1,9 @@
+# Copy this file to local.properties (it is git-ignored) and fill in your values.
+# sdk.dir is written automatically by Android Studio.
+sdk.dir=C\:\\Users\\YOU\\AppData\\Local\\Android\\Sdk
+
+# Name of the root library folder inside "My Drive" (G:\My Drive\Kurumi on your PC).
+kurumi.driveRootFolder=Kurumi
+
+# TMDB API Read Access Token (v4 "Bearer" token). Used from Phase 3.
+tmdb.readToken=

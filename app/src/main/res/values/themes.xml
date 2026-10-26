@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Kurumi" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kurumi_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <color name="kurumi_bg">#FF0B0B0F</color>
+    <color name="kurumi_red">#FFE50914</color>
+</resources>
