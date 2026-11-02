@@ -57,7 +57,7 @@ class KurumiApp : Application(), ImageLoaderFactory {
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(250L * 1024 * 1024) // 250 MB poster/backdrop cache
+                    .maxSizeBytes(2L * 1024 * 1024 * 1024) // posters are small; effectively "as much as needed"
                     .build()
             }
             .crossfade(true)

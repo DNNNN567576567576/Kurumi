@@ -1,62 +1,62 @@
 package app.kurumi.ui.library
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sort
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kurumi.R
 import app.kurumi.core.model.MediaType
 import app.kurumi.core.repository.ScanState
 import app.kurumi.core.ui.LibrarySortOption
 import app.kurumi.core.ui.LibraryViewModel
-import app.kurumi.core.ui.WatchedFilter
+import app.kurumi.ui.PixelIcon
 import app.kurumi.ui.home.PosterCard
+import app.kurumi.ui.theme.GlassCircle
+import app.kurumi.ui.theme.KurumiChip
+import app.kurumi.ui.theme.KurumiPanelSolid
+import app.kurumi.ui.theme.KurumiRed
+import app.kurumi.ui.theme.KurumiText
+import app.kurumi.ui.theme.KurumiTextDim
+import app.kurumi.ui.theme.PixelFont
+import app.kurumi.ui.theme.glass
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryGridScreen(
     vm: LibraryViewModel,
@@ -64,175 +64,153 @@ fun LibraryGridScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     var showSortMenu by remember { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(state.searchQuery.isNotEmpty()) }
+    val searchFocus = remember { FocusRequester() }
+    val canScan = state.scanState == ScanState.Idle || state.scanState is ScanState.Error
+
+    LaunchedEffect(searchOpen) {
+        if (searchOpen) runCatching { searchFocus.requestFocus() }
+    }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "Library (${state.items.size})",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                actions = {
-                    Box {
-                        IconButton(onClick = { showSortMenu = true }) {
-                            Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_sort),
-                                contentDescription = "Sort library",
-                                filterQuality = FilterQuality.None,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showSortMenu,
-                            onDismissRequest = { showSortMenu = false },
-                        ) {
-                            LibrarySortOption.entries.forEach { option ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = if (state.sortOption == option) "✓ ${option.label}" else option.label,
-                                            fontWeight = if (state.sortOption == option) FontWeight.Bold else FontWeight.Normal,
-                                            fontFamily = FontFamily.Monospace,
-                                        )
-                                    },
-                                    onClick = {
-                                        vm.selectSortOption(option)
-                                        showSortMenu = false
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    IconButton(
-                        onClick = vm::scanAll,
-                        enabled = state.scanState == ScanState.Idle || state.scanState is ScanState.Error,
-                    ) {
-                        Image(
-                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
-                            contentDescription = "Re-scan library",
-                            filterQuality = FilterQuality.None,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
-        },
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0),
     ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .statusBarsPadding(),
         ) {
-            // Search bar
-            OutlinedTextField(
-                value = state.searchQuery,
-                onValueChange = vm::updateSearchQuery,
-                placeholder = { Text("Search title, genre, cast…", fontFamily = FontFamily.Monospace) },
-                singleLine = true,
-                leadingIcon = {
-                    Image(
-                        bitmap = ImageBitmap.imageResource(R.drawable.pixel_search),
-                        contentDescription = null,
-                        filterQuality = FilterQuality.None,
-                        modifier = Modifier.size(20.dp),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (searchOpen) {
+                    TextField(
+                        value = state.searchQuery,
+                        onValueChange = vm::updateSearchQuery,
+                        placeholder = { Text("Search title, genre, cast", color = KurumiTextDim) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(50),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = KurumiPanelSolid,
+                            unfocusedContainerColor = KurumiPanelSolid,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            focusedTextColor = KurumiText,
+                            unfocusedTextColor = KurumiText,
+                            cursorColor = KurumiRed,
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .glass(RoundedCornerShape(50), solid = true)
+                            .focusRequester(searchFocus),
                     )
-                },
-                trailingIcon = {
-                    if (state.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { vm.updateSearchQuery("") }) {
-                            Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_clear),
-                                contentDescription = "Clear search",
-                                filterQuality = FilterQuality.None,
-                                modifier = Modifier.size(18.dp),
+                    Spacer(Modifier.size(10.dp))
+                    GlassCircle(size = 44.dp, onClick = {
+                        vm.updateSearchQuery("")
+                        searchOpen = false
+                    }) {
+                        PixelIcon(
+                            painter = painterResource(R.drawable.px_close),
+                            contentDescription = "Close search",
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Text(
+                            "Library",
+                            fontFamily = PixelFont,
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = KurumiText,
+                        )
+                        Text(
+                            "  ${state.items.size}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = KurumiTextDim,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GlassCircle(size = 42.dp, onClick = { searchOpen = true }) {
+                            PixelIcon(
+                                painter = painterResource(R.drawable.px_search),
+                                contentDescription = "Search",
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        Box {
+                            GlassCircle(size = 42.dp, onClick = { showSortMenu = true }) {
+                                PixelIcon(
+                                    painter = painterResource(R.drawable.px_sort_vertical),
+                                    contentDescription = "Sort library",
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false },
+                                containerColor = Color(0xFF140D22),
+                                shape = RoundedCornerShape(18.dp),
+                            ) {
+                                LibrarySortOption.entries.forEach { option ->
+                                    val selected = state.sortOption == option
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = option.label,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (selected) KurumiRed else KurumiText,
+                                            )
+                                        },
+                                        onClick = {
+                                            vm.selectSortOption(option)
+                                            showSortMenu = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        GlassCircle(size = 42.dp, onClick = { if (canScan) vm.scanAll() }) {
+                            PixelIcon(
+                                painter = painterResource(R.drawable.px_reload),
+                                contentDescription = "Re-scan library",
+                                modifier = Modifier.size(22.dp),
                             )
                         }
                     }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+                }
+            }
 
-            // Type & Watched Filter Row
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 item(key = "type_all") {
-                    FilterChip(
+                    KurumiChip(
+                        label = "All",
                         selected = state.selectedTypeFilter == null,
                         onClick = { vm.selectTypeFilter(null) },
-                        label = { Text("All Types", fontFamily = FontFamily.Monospace) },
                     )
                 }
-                items(MediaType.entries, key = { "type_${it.name}" }) { mediaType ->
-                    FilterChip(
+                items(listOf(MediaType.MOVIE, MediaType.TV_SHOW), key = { "type_${it.name}" }) { mediaType ->
+                    KurumiChip(
+                        label = mediaType.displayName,
                         selected = state.selectedTypeFilter == mediaType,
                         onClick = {
                             vm.selectTypeFilter(if (state.selectedTypeFilter == mediaType) null else mediaType)
                         },
-                        leadingIcon = {
-                            val chipIcon = if (mediaType.defaultEpisodic) R.drawable.pixel_tv else R.drawable.pixel_cat_head
-                            Image(
-                                bitmap = ImageBitmap.imageResource(chipIcon),
-                                contentDescription = null,
-                                filterQuality = FilterQuality.None,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                        label = { Text(mediaType.displayName, fontFamily = FontFamily.Monospace) },
+                        icon = if (mediaType.defaultEpisodic) R.drawable.px_tv else R.drawable.px_video,
                     )
-                }
-                items(WatchedFilter.entries, key = { "watch_${it.name}" }) { wf ->
-                    FilterChip(
-                        selected = state.watchedFilter == wf,
-                        onClick = { vm.selectWatchedFilter(wf) },
-                        leadingIcon = {
-                            val exprIcon = when (wf) {
-                                WatchedFilter.WATCHED -> R.drawable.kurumi_expr_happy
-                                WatchedFilter.UNWATCHED -> R.drawable.kurumi_expr_question
-                                WatchedFilter.ALL -> R.drawable.kurumi_expr_wink
-                            }
-                            Image(
-                                bitmap = ImageBitmap.imageResource(exprIcon),
-                                contentDescription = null,
-                                filterQuality = FilterQuality.None,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                        label = { Text(wf.label, fontFamily = FontFamily.Monospace) },
-                    )
-                }
-            }
-
-            // Genre Filter Row
-            if (state.availableGenres.isNotEmpty()) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item(key = "genre_all") {
-                        FilterChip(
-                            selected = state.selectedGenre == null,
-                            onClick = { vm.selectGenre(null) },
-                            label = { Text("All Genres") },
-                        )
-                    }
-                    items(state.availableGenres, key = { "genre_$it" }) { genre ->
-                        FilterChip(
-                            selected = state.selectedGenre == genre,
-                            onClick = {
-                                vm.selectGenre(if (state.selectedGenre == genre) null else genre)
-                            },
-                            label = { Text(genre) },
-                        )
-                    }
                 }
             }
 
@@ -243,21 +221,19 @@ fun LibraryGridScreen(
 
             if (state.items.isEmpty()) {
                 EmptyLibraryState(
-                    title = "No matching media",
-                    subtitle = "Try clearing your search or filter criteria.",
-                    primaryAction = "Reset Filters" to {
+                    title = "Nothing here",
+                    subtitle = "Try a different search or type.",
+                    primaryAction = "Reset" to {
                         vm.updateSearchQuery("")
                         vm.selectTypeFilter(null)
-                        vm.selectGenre(null)
-                        vm.selectWatchedFilter(WatchedFilter.ALL)
                     },
                 )
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 115.dp),
-                    contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    columns = GridCells.Adaptive(minSize = 118.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(state.items, key = { it.item.id }) { entry ->

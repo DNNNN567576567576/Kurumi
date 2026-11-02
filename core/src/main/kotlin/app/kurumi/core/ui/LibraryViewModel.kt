@@ -110,16 +110,6 @@ data class LibraryUiState(
                 rows += HomeRow("tv", "TV Shows", tvItems)
             }
 
-            val animeItems = allItems.filter { it.item.type == MediaType.ANIME }
-            if (animeItems.isNotEmpty()) {
-                rows += HomeRow("anime", "Anime", animeItems)
-            }
-
-            val cartoonItems = allItems.filter { it.item.type == MediaType.CARTOON }
-            if (cartoonItems.isNotEmpty()) {
-                rows += HomeRow("cartoons", "Cartoons", cartoonItems)
-            }
-
             // Dynamic top genre rows
             val genreCounts = allItems
                 .flatMap { entry -> entry.item.genres.map { genre -> genre to entry } }

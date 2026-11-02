@@ -452,7 +452,7 @@ class FilenameParserTest {
         val p = FilenameParser.parse(
             fileName = "E03 - The Base Violence Necessary for Change.mkv",
             folderPath = listOf("Arcane (2021)", "Season 1"),
-            sectionType = MediaType.CARTOON,
+            sectionType = MediaType.TV_SHOW,
         )
         assertTrue(p.isEpisodic)
         assertEquals("Arcane", p.title)
@@ -467,7 +467,7 @@ class FilenameParserTest {
         val p = FilenameParser.parse(
             fileName = "S01E02 - Hard Times at the Huskin' Bee.mkv",
             folderPath = listOf("Over the Garden Wall", "Season 1"),
-            sectionType = MediaType.CARTOON,
+            sectionType = MediaType.TV_SHOW,
         )
         assertTrue(p.isEpisodic)
         assertEquals("Over the Garden Wall", p.title)
@@ -481,7 +481,7 @@ class FilenameParserTest {
         val p = FilenameParser.parse(
             fileName = "05.mkv",
             folderPath = listOf("Sousou no Frieren"),
-            sectionType = MediaType.ANIME,
+            sectionType = MediaType.TV_SHOW,
         )
         assertTrue(p.isEpisodic)
         assertEquals("Sousou no Frieren", p.title)
@@ -494,7 +494,7 @@ class FilenameParserTest {
         val p = FilenameParser.parse(
             fileName = "Episode 01 - Behind the Scenes.mkv",
             folderPath = listOf("Cowboy Bebop (1998)", "Specials"),
-            sectionType = MediaType.ANIME,
+            sectionType = MediaType.TV_SHOW,
         )
         assertTrue(p.isEpisodic)
         assertEquals("Cowboy Bebop", p.title)

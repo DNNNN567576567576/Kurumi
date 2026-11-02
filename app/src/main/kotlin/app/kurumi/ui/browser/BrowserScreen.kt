@@ -1,7 +1,11 @@
 package app.kurumi.ui.browser
 
+import androidx.compose.foundation.layout.statusBarsPadding
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,61 +13,61 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.text.font.FontFamily
-import app.kurumi.R
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kurumi.R
 import app.kurumi.core.model.DriveItem
 import app.kurumi.core.model.LibrarySection
 import app.kurumi.core.model.MediaType
 import app.kurumi.core.ui.BrowserState
 import app.kurumi.core.ui.BrowserViewModel
+import app.kurumi.ui.PixelIcon
+import app.kurumi.ui.theme.GlassCircle
+import app.kurumi.ui.theme.GlassPill
+import app.kurumi.ui.theme.GradientButton
+import app.kurumi.ui.theme.KurumiChip
+import app.kurumi.ui.theme.KurumiEdge
+import app.kurumi.ui.theme.KurumiGradient
+import app.kurumi.ui.theme.KurumiPanelSolid
+import app.kurumi.ui.theme.KurumiRed
+import app.kurumi.ui.theme.KurumiText
+import app.kurumi.ui.theme.KurumiTextDim
+import app.kurumi.ui.theme.PixelFont
+import app.kurumi.ui.theme.glass
 import org.koin.androidx.compose.koinViewModel
 import java.util.Locale
 
@@ -80,64 +84,88 @@ fun BrowserScreen(
     BackHandler(enabled = state.canGoUp) { vm.goUp() }
 
     Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_back),
-                                contentDescription = "Back to Library",
-                                filterQuality = FilterQuality.None,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
-                },
-                title = { Text("Drive Folders", fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace) },
-                actions = {
-                    IconButton(onClick = vm::reload) {
-                        Image(
-                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
-                            contentDescription = "Refresh",
-                            filterQuality = FilterQuality.None,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onBack != null) {
+                    GlassCircle(size = 42.dp, onClick = onBack) {
+                        PixelIcon(
+                            painter = painterResource(R.drawable.px_arrow_left),
+                            contentDescription = "Back to Library",
                             modifier = Modifier.size(22.dp),
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
+                    Spacer(Modifier.width(12.dp))
+                }
+                Text(
+                    "Folders",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontFamily = PixelFont,
+                    color = KurumiText,
+                    modifier = Modifier.weight(1f),
+                )
+                GlassCircle(size = 42.dp, onClick = vm::reload) {
+                    PixelIcon(
+                        painter = painterResource(R.drawable.px_reload),
+                        contentDescription = "Refresh",
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
         },
         floatingActionButton = {
             val current = state.current
             if (current != null && current.id != "root") {
                 val section = state.currentSection
-                ExtendedFloatingActionButton(
-                    onClick = { showSectionDialog = true },
-                    icon = {
+                val pillShape = RoundedCornerShape(50)
+                Row(
+                    modifier = Modifier
+                        .clip(pillShape)
+                        .then(
+                            if (section != null) {
+                                Modifier
+                                    .background(KurumiPanelSolid)
+                                    .border(1.dp, KurumiEdge, pillShape)
+                            } else {
+                                Modifier.background(Brush.horizontalGradient(KurumiGradient))
+                            },
+                        )
+                        .clickable { showSectionDialog = true }
+                        .padding(horizontal = 20.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (section != null) {
                         Image(
-                            bitmap = ImageBitmap.imageResource(if (section != null) R.drawable.kurumi_expr_wink else R.drawable.pixel_folder),
+                            painter = painterResource(R.drawable.kurumi_expr_wink),
                             contentDescription = null,
-                            filterQuality = FilterQuality.None,
                             modifier = Modifier.size(24.dp),
                         )
-                    },
-                    text = {
-                        Text(
-                            if (section != null) {
-                                "Section: ${section.type.displayName}"
-                            } else {
-                                "Set Library Section"
-                            },
-                            fontFamily = FontFamily.Monospace,
-                        )
-                    },
-                    containerColor = if (section != null) {
-                        MaterialTheme.colorScheme.surfaceVariant
                     } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                )
+                        PixelIcon(
+                            painter = painterResource(R.drawable.px_folder),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        if (section != null) {
+                            "Section: ${section.type.displayName}"
+                        } else {
+                            "Set Library Section"
+                        },
+                        color = if (section != null) KurumiText else Color.White,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
         },
     ) { padding ->
@@ -147,14 +175,15 @@ fun BrowserScreen(
                 .fillMaxSize(),
         ) {
             Breadcrumbs(state, onClick = vm::goTo)
+            Spacer(Modifier.height(8.dp))
             PullToRefreshBox(
                 isRefreshing = state.loading && state.items.isNotEmpty(),
                 onRefresh = vm::reload,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 when {
-                    state.loading && state.items.isEmpty() -> CenterMessage("Loading your Drive…", loading = true)
-                    state.authRequired -> CenterMessage("Google sign-in needed.", action = "Retry" to vm::start)
+                    state.loading && state.items.isEmpty() -> CenterMessage("Loading your cloud…", loading = true)
+                    state.authRequired -> CenterMessage("Cloud sign-in needed.", action = "Retry" to vm::start)
                     state.error != null -> CenterMessage(state.error!!, action = "Retry" to vm::reload)
                     state.items.isEmpty() -> CenterMessage(
                         "No folders or videos here yet.\nDrop movies into G:\\My Drive\\Kurumi on your PC.",
@@ -198,39 +227,56 @@ private fun AssignSectionDialog(
     onRemoveSection: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val dialogShape = RoundedCornerShape(24.dp)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Assign \"$folderName\" to Library") },
+        containerColor = Color(0xFF140D22),
+        shape = dialogShape,
+        modifier = Modifier.border(1.dp, KurumiEdge, dialogShape),
+        titleContentColor = KurumiText,
+        textContentColor = KurumiTextDim,
+        title = {
+            Text(
+                "Assign \"$folderName\" to Library",
+                color = KurumiText,
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Choose what kind of media this Drive folder contains. Kurumi will crawl it and parse all filenames.",
+                    "Choose what kind of media this folder contains. Kurumi will crawl it and parse all filenames.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = KurumiTextDim,
                 )
-                Spacer(Modifier.height(4.dp))
                 MediaType.entries.forEach { type ->
                     val selected = type == currentType
                     if (selected) {
-                        Button(
+                        GradientButton(
+                            text = "${type.displayName} (Current)",
                             onClick = { onSelectType(type) },
                             modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("${type.displayName} (Current)")
-                        }
+                        )
                     } else {
-                        OutlinedButton(
+                        GlassPill(
                             onClick = { onSelectType(type) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(type.displayName)
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                type.displayName,
+                                color = KurumiText,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text("Close", color = KurumiRed) }
         },
         dismissButton = {
             if (currentType != null) {
@@ -245,21 +291,26 @@ private fun AssignSectionDialog(
 @Composable
 private fun Breadcrumbs(state: BrowserState, onClick: (Int) -> Unit) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         itemsIndexed(state.path) { index, folder ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (index > 0) {
-                    Image(
-                        bitmap = ImageBitmap.imageResource(R.drawable.pixel_chevron_right),
+                    PixelIcon(
+                        painter = painterResource(R.drawable.px_chevron_right),
                         contentDescription = null,
-                        filterQuality = FilterQuality.None,
-                        modifier = Modifier.size(12.dp),
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(12.dp),
                     )
                 }
-                AssistChip(onClick = { onClick(index) }, label = { Text(folder.name, maxLines = 1, fontFamily = FontFamily.Monospace) })
+                KurumiChip(
+                    label = folder.name,
+                    selected = index == state.path.lastIndex,
+                    onClick = { onClick(index) },
+                )
             }
         }
     }
@@ -272,53 +323,68 @@ private fun FileList(
     onOpen: (DriveItem) -> Unit,
     onPlay: (DriveItem) -> Unit,
 ) {
-    LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         items(items, key = { it.viaShortcutId ?: it.id }) { item ->
             val section = if (item.isFolder) sectionsByFolderId[item.id] else null
-            ListItem(
-                modifier = Modifier.clickable { if (item.isFolder) onOpen(item) else onPlay(item) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                leadingContent = {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.size(44.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            val iconRes = if (item.isFolder) {
-                                if (section != null) R.drawable.pixel_book else R.drawable.pixel_folder
-                            } else {
-                                R.drawable.pixel_cat_head
-                            }
-                            Image(
-                                bitmap = ImageBitmap.imageResource(iconRes),
-                                contentDescription = null,
-                                filterQuality = FilterQuality.None,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glass(RoundedCornerShape(18.dp), solid = true)
+                    .clickable { if (item.isFolder) onOpen(item) else onPlay(item) }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF211534)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val rowIcon = if (item.isFolder) {
+                        if (section != null) R.drawable.px_library else R.drawable.px_folder
+                    } else {
+                        R.drawable.px_video
                     }
-                },
-                headlineContent = { Text(item.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                supportingContent = {
+                    PixelIcon(
+                        painter = painterResource(rowIcon),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        item.name,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KurumiText,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                     when {
                         section != null -> Text(
                             "Library Section · ${section.type.displayName}",
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelMedium,
+                            color = KurumiRed,
+                            style = MaterialTheme.typography.labelSmall,
                         )
-                        item.size != null -> Text(formatSize(item.size!!))
+                        item.size != null -> Text(
+                            formatSize(item.size!!),
+                            color = KurumiTextDim,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
                     }
-                },
-                trailingContent = {
-                    Image(
-                        bitmap = ImageBitmap.imageResource(if (item.isFolder) R.drawable.pixel_chevron_right else R.drawable.pixel_play),
-                        contentDescription = if (item.isFolder) "Open" else "Play",
-                        filterQuality = FilterQuality.None,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
-            )
+                }
+                Spacer(Modifier.width(10.dp))
+                PixelIcon(
+                    painter = painterResource(if (item.isFolder) R.drawable.px_chevron_right else R.drawable.px_play),
+                    contentDescription = if (item.isFolder) "Open" else "Play",
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
@@ -342,13 +408,13 @@ private fun CenterMessage(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (loading) {
-                    androidx.compose.material3.CircularProgressIndicator(strokeWidth = 2.dp)
+                    CircularProgressIndicator(color = KurumiRed, strokeWidth = 2.dp)
                     Spacer(Modifier.height(16.dp))
                 }
-                Text(text, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text, textAlign = TextAlign.Center, color = KurumiTextDim)
                 action?.let { (label, onClick) ->
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = onClick) { Text(label) }
+                    GradientButton(text = label, onClick = onClick)
                 }
             }
         }

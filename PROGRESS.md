@@ -44,3 +44,12 @@
 - `:desktop` module (`Compose Multiplatform for Desktop` + `uk.co.caprica:vlcj`) sharing `:core` (`DriveApi`, `FilenameParser`, `MetadataService`, `LibraryRepository`, `LibraryViewModel`, `SettingsViewModel`, `DetailsUiState`).
 - `JsonLibraryLocalDataSource` persisting sections, items, episodes, watch progress, and settings to `~/.kurumi/desktop-library.json` (verified by `JsonLibraryLocalDataSourceTest`).
 - `LocalDriveStreamProxy` loopback HTTP Range proxy injecting Google Drive `Authorization: Bearer` headers for native `vlcj` / external VLC streaming and seeking.
+
+## Roadmap / reminders
+- **Multi-cloud sources (planned, not started):** let users add *any* cloud, not only Google Drive (other people keep media on Dropbox, OneDrive, WebDAV/Nextcloud, S3-compatible storage such as Backblaze B2, etc.).
+  Idea: introduce a `CloudProvider` interface in `:core` (list children, resolve file, stream request with auth headers, incremental changes) with `GoogleDriveProvider` as the first implementation, then a "Add cloud" picker in Settings.
+  Keep new UI copy provider-neutral ("cloud", "source") so this is easy later. Current coupling points: `DriveApi`, `TokenProvider`, `DriveItem`, `DriveDataSource`, `LocalDriveStreamProxy`, `LibraryRepository.syncIncremental()`.
+- **Design language:** dark-violet glass surfaces + violet→magenta gradient accents (see player), Pixelify Sans for display text, Inter for body, Kurumi pixel mascot accents. Fonts are OFL (Google Fonts).
+
+## Handoff
+See `HANDOFF.md` for current state, build pitfalls, design-system map and the prioritized TODO list.

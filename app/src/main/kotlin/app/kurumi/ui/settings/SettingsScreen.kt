@@ -1,5 +1,7 @@
 package app.kurumi.ui.settings
 
+import androidx.compose.foundation.layout.statusBarsPadding
+
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,67 +18,52 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kurumi.BuildConfig
 import app.kurumi.R
 import app.kurumi.core.model.LibrarySection
-import app.kurumi.core.model.MediaType
 import app.kurumi.core.repository.ScanState
 import app.kurumi.core.ui.SettingsViewModel
+import app.kurumi.ui.PixelIcon
 import app.kurumi.ui.library.ScanStatusBanner
-import app.kurumi.ui.library.formatSize
-import coil.Coil
-import coil.annotation.ExperimentalCoilApi
+import app.kurumi.ui.theme.GlassCircle
+import app.kurumi.ui.theme.GlassPill
+import app.kurumi.ui.theme.GradientButton
+import app.kurumi.ui.theme.KurumiEdge
+import app.kurumi.ui.theme.KurumiRed
+import app.kurumi.ui.theme.KurumiText
+import app.kurumi.ui.theme.KurumiTextDim
+import app.kurumi.ui.theme.PixelFont
+import app.kurumi.ui.theme.glass
 import org.koin.androidx.compose.koinViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalCoilApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onOpenBrowser: () -> Unit,
@@ -87,24 +75,18 @@ fun SettingsScreen(
 
     var tmdbDraft by remember(state.tmdbToken) { mutableStateOf(state.tmdbToken) }
     var langDraft by remember(state.metadataLanguage) { mutableStateOf(state.metadataLanguage) }
-    var cacheBytes by remember { mutableLongStateOf(computeImageCacheBytes(context)) }
     var savedBanner by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(state.scanState) {
-        cacheBytes = computeImageCacheBytes(context)
-    }
-
     Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "Settings",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            Text(
+                "Settings",
+                style = MaterialTheme.typography.titleLarge,
+                fontFamily = PixelFont,
+                color = KurumiText,
+                modifier = Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp),
             )
         },
     ) { padding ->
@@ -125,48 +107,48 @@ fun SettingsScreen(
                 )
             }
 
-            // 1. Connected Google Drive Account
+            // 1. Connected cloud account
             item(key = "account_card") {
-                SettingsCard(title = "Kurumi & Google Drive") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                SettingsCard(title = "Cloud account") {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.kurumi_expr_happy),
+                                painter = painterResource(R.drawable.kurumi_expr_happy),
                                 contentDescription = "Kurumi",
-                                filterQuality = FilterQuality.None,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(52.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)),
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(1.5.dp, KurumiRed, RoundedCornerShape(12.dp)),
                             )
-                            Spacer(Modifier.width(12.dp))
+                            Spacer(Modifier.width(14.dp))
                             Column {
                                 Text(
-                                    "Connected (drive.readonly)",
+                                    "Connected (read-only)",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
+                                    color = KurumiText,
                                 )
                                 Text(
-                                    "Root folder: My Drive / Kurumi",
+                                    "Root folder: ${BuildConfig.DRIVE_ROOT_FOLDER}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = KurumiTextDim,
                                 )
                             }
                         }
-                        OutlinedButton(onClick = onSignOut) {
-                            Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_logout),
+                        GlassPill(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
+                            Spacer(Modifier.weight(1f))
+                            PixelIcon(
+                                painter = painterResource(R.drawable.px_logout),
                                 contentDescription = null,
-                                filterQuality = FilterQuality.None,
                                 modifier = Modifier.size(18.dp),
                             )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Sign Out", fontFamily = FontFamily.Monospace)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Sign Out", color = KurumiText, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -174,67 +156,62 @@ fun SettingsScreen(
 
             // 2. Library Sections & Sync
             item(key = "sections_header") {
-                SettingsCard(title = "Library Folders & Sync") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Button(
-                            onClick = vm::syncIncremental,
-                            enabled = state.scanState == ScanState.Idle || state.scanState is ScanState.Error,
-                            modifier = Modifier.weight(1f),
+                val canScan = state.scanState == ScanState.Idle || state.scanState is ScanState.Error
+                SettingsCard(title = "Library folders & sync") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_cloud),
+                            GradientButton(
+                                text = "Quick Sync",
+                                onClick = vm::syncIncremental,
+                                icon = R.drawable.px_cloud,
+                                enabled = canScan,
+                                modifier = Modifier.weight(1f),
+                            )
+                            GlassPill(
+                                onClick = { if (canScan) vm.scanAll() },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Spacer(Modifier.weight(1f))
+                                PixelIcon(
+                                    painter = painterResource(R.drawable.px_reload),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "Re-scan",
+                                    color = if (canScan) KurumiText else KurumiTextDim,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+
+                        GlassPill(onClick = onOpenBrowser, modifier = Modifier.fillMaxWidth()) {
+                            Spacer(Modifier.weight(1f))
+                            PixelIcon(
+                                painter = painterResource(R.drawable.px_plus),
                                 contentDescription = null,
-                                filterQuality = FilterQuality.None,
                                 modifier = Modifier.size(18.dp),
                             )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Quick Sync", fontFamily = FontFamily.Monospace)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Add / Assign Folder from Cloud", color = KurumiText, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.weight(1f))
                         }
-                        OutlinedButton(
-                            onClick = vm::scanAll,
-                            enabled = state.scanState == ScanState.Idle || state.scanState is ScanState.Error,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
-                                contentDescription = null,
-                                filterQuality = FilterQuality.None,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Full Re-scan", fontFamily = FontFamily.Monospace)
-                        }
-                    }
 
-                    Spacer(Modifier.height(8.dp))
-
-                    OutlinedButton(
-                        onClick = onOpenBrowser,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Image(
-                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_plus),
-                            contentDescription = null,
-                            filterQuality = FilterQuality.None,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Add / Assign Folder from Drive", fontFamily = FontFamily.Monospace)
-                    }
-
-                    if (state.sections.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        HorizontalDivider()
-                        Spacer(Modifier.height(8.dp))
-                        state.sections.forEach { section ->
-                            SectionRow(
-                                section = section,
-                                onRescan = { vm.scanSection(section.folderId) },
-                                onRemove = { vm.removeSection(section.folderId) },
-                            )
+                        if (state.sections.isNotEmpty()) {
+                            HorizontalDivider(color = KurumiEdge)
+                            state.sections.forEach { section ->
+                                SectionRow(
+                                    section = section,
+                                    onRescan = { vm.scanSection(section.folderId) },
+                                    onRemove = { vm.removeSection(section.folderId) },
+                                )
+                            }
                         }
                     }
                 }
@@ -242,101 +219,58 @@ fun SettingsScreen(
 
             // 3. Metadata & TMDB Settings
             item(key = "metadata_card") {
-                SettingsCard(title = "Metadata & TMDB / AniList") {
-                    Text(
-                        "Anime uses AniList and Movies/TV use public fallbacks automatically. Optionally add a free TMDB Read Token or API Key for multi-language metadata.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = tmdbDraft,
-                        onValueChange = { tmdbDraft = it },
-                        label = { Text("TMDB Read Token or v3 API Key") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = langDraft,
-                        onValueChange = { langDraft = it },
-                        label = { Text("Metadata Language (e.g. en-US, ja-JP, ka-GE)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                vm.saveTmdbToken(tmdbDraft)
-                                vm.saveMetadataLanguage(langDraft)
-                                savedBanner = "Saved metadata settings."
-                            },
-                        ) {
-                            Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_gear),
-                                contentDescription = null,
-                                filterQuality = FilterQuality.None,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Save", fontFamily = FontFamily.Monospace)
-                        }
-                        OutlinedButton(onClick = vm::retryUnmatchedMetadata) {
-                            Image(
-                                bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
-                                contentDescription = null,
-                                filterQuality = FilterQuality.None,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Match Unmatched", fontFamily = FontFamily.Monospace)
-                        }
-                    }
-                    savedBanner?.let { msg ->
-                        Spacer(Modifier.height(4.dp))
-                        Text(msg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-
-            // 4. Image Cache Management
-            item(key = "cache_card") {
-                SettingsCard(title = "Poster & Image Cache") {
-                    Text(
-                        "Current disk usage: ${formatSize(cacheBytes)} / ${state.imageCacheLimitMb} MB limit",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(100, 250, 500, 1000).forEach { limitMb ->
-                            FilterChip(
-                                selected = state.imageCacheLimitMb == limitMb,
-                                onClick = { vm.saveImageCacheLimitMb(limitMb) },
-                                label = { Text("${limitMb}MB") },
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = {
-                            val loader = Coil.imageLoader(context)
-                            loader.memoryCache?.clear()
-                            loader.diskCache?.clear()
-                            context.cacheDir.resolve("image_cache").deleteRecursively()
-                            cacheBytes = computeImageCacheBytes(context)
-                        },
-                    ) {
-                        Image(
-                            bitmap = ImageBitmap.imageResource(R.drawable.pixel_trash),
-                            contentDescription = null,
-                            filterQuality = FilterQuality.None,
-                            modifier = Modifier.size(18.dp),
+                SettingsCard(title = "Metadata (TMDB / AniList)") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            "Metadata is matched automatically from AniList and public sources. Optionally add a free TMDB Read Token or API Key for multi-language metadata.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = KurumiTextDim,
                         )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Clear Image Cache", fontFamily = FontFamily.Monospace)
+                        OutlinedTextField(
+                            value = tmdbDraft,
+                            onValueChange = { tmdbDraft = it },
+                            label = { Text("TMDB Read Token or v3 API Key") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = kurumiFieldColors(),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = langDraft,
+                            onValueChange = { langDraft = it },
+                            label = { Text("Metadata Language (e.g. en-US, ja-JP, ka-GE)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = kurumiFieldColors(),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            GradientButton(
+                                text = "Save",
+                                onClick = {
+                                    vm.saveTmdbToken(tmdbDraft)
+                                    vm.saveMetadataLanguage(langDraft)
+                                    savedBanner = "Saved metadata settings."
+                                },
+                                icon = R.drawable.px_settings_cog,
+                            )
+                            GlassPill(onClick = vm::retryUnmatchedMetadata) {
+                                PixelIcon(
+                                    painter = painterResource(R.drawable.px_reload),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text("Match Unmatched", color = KurumiText, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        savedBanner?.let { msg ->
+                            Text(msg, style = MaterialTheme.typography.labelSmall, color = KurumiRed)
+                        }
                     }
                 }
             }
@@ -346,28 +280,25 @@ fun SettingsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 16.dp, bottom = 32.dp),
+                        .padding(top = 8.dp, bottom = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Image(
-                        bitmap = ImageBitmap.imageResource(R.drawable.kurumi_sprite_standing),
+                        painter = painterResource(R.drawable.kurumi_sprite_standing),
                         contentDescription = "Kurumi",
-                        filterQuality = FilterQuality.None,
                         modifier = Modifier.size(72.dp),
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "Kurumi · Midnight Violet Streamer",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
+                        text = "Kurumi",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = PixelFont,
+                        color = KurumiText,
                     )
                     Text(
-                        text = "Pixel Gothic Edition v1.0.0",
+                        text = "Midnight Violet Streamer · v1.0.0",
                         style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        color = KurumiTextDim,
                     )
                 }
             }
@@ -376,24 +307,37 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun kurumiFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = KurumiRed,
+    unfocusedBorderColor = KurumiEdge,
+    focusedContainerColor = Color.Transparent,
+    unfocusedContainerColor = Color.Transparent,
+    focusedTextColor = KurumiText,
+    unfocusedTextColor = KurumiText,
+    focusedLabelColor = KurumiRed,
+    unfocusedLabelColor = KurumiTextDim,
+    cursorColor = KurumiRed,
+)
+
+@Composable
 private fun SettingsCard(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(22.dp), solid = true)
+            .padding(18.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(10.dp))
-            content()
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontFamily = PixelFont,
+            color = KurumiText,
+        )
+        Spacer(Modifier.height(14.dp))
+        content()
     }
 }
 
@@ -411,50 +355,46 @@ private fun SectionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(
-            bitmap = ImageBitmap.imageResource(if (section.type.defaultEpisodic) R.drawable.pixel_tv else R.drawable.pixel_cat_head),
+        PixelIcon(
+            painter = painterResource(if (section.type.defaultEpisodic) R.drawable.px_tv else R.drawable.px_video),
             contentDescription = null,
-            filterQuality = FilterQuality.None,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(26.dp),
         )
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "${section.name} · ${section.type.displayName}",
+                text = if (section.name.equals(section.type.displayName, ignoreCase = true)) {
+                    section.name
+                } else {
+                    "${section.name} · ${section.type.displayName}"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace,
+                color = KurumiText,
             )
             Text(
                 text = scannedText,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = KurumiTextDim,
             )
         }
-        IconButton(onClick = onRescan) {
-            Image(
-                bitmap = ImageBitmap.imageResource(R.drawable.pixel_refresh),
+        GlassCircle(size = 36.dp, onClick = onRescan) {
+            PixelIcon(
+                painter = painterResource(R.drawable.px_reload),
                 contentDescription = "Re-scan section",
-                filterQuality = FilterQuality.None,
                 modifier = Modifier.size(18.dp),
             )
         }
-        IconButton(onClick = onRemove) {
-            Image(
-                bitmap = ImageBitmap.imageResource(R.drawable.pixel_trash),
+        Spacer(Modifier.width(8.dp))
+        GlassCircle(size = 36.dp, onClick = onRemove) {
+            PixelIcon(
+                painter = painterResource(R.drawable.px_trash),
                 contentDescription = "Remove section",
-                filterQuality = FilterQuality.None,
                 modifier = Modifier.size(18.dp),
             )
         }
     }
-}
-
-private fun computeImageCacheBytes(context: Context): Long {
-    val dir = context.cacheDir.resolve("image_cache")
-    if (!dir.exists()) return 0L
-    return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 }

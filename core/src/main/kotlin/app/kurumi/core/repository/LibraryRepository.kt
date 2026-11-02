@@ -653,9 +653,8 @@ class LibraryRepository(
 
         fun inferMediaTypeFromFolderName(name: String): MediaType? = when (name.trim().lowercase()) {
             "movies", "movie", "films", "film" -> MediaType.MOVIE
-            "tv shows", "tv show", "tv", "series", "shows", "show" -> MediaType.TV_SHOW
-            "anime", "animes" -> MediaType.ANIME
-            "cartoons", "cartoon", "animation", "animated" -> MediaType.CARTOON
+            "tv shows", "tv show", "tv", "series", "shows", "show",
+            "anime", "animes", "cartoons", "cartoon", "animation", "animated" -> MediaType.TV_SHOW
             else -> null
         }
 

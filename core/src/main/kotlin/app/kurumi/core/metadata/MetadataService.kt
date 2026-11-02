@@ -36,7 +36,7 @@ class MetadataService(
                     rawCandidates += tmdb.searchTv(cleanQuery, null)
                 }
             }
-            if (type == MediaType.ANIME || !tmdb.isConfigured || rawCandidates.isEmpty()) {
+            if (!tmdb.isConfigured || rawCandidates.isEmpty()) {
                 rawCandidates += anilist.searchAnime(cleanQuery, isSeries = true)
             }
             if (!tmdb.isConfigured || rawCandidates.isEmpty()) {
@@ -48,9 +48,6 @@ class MetadataService(
                 if (rawCandidates.isEmpty() && year != null) {
                     rawCandidates += tmdb.searchMovies(cleanQuery, null)
                 }
-            }
-            if (type == MediaType.ANIME) {
-                rawCandidates += anilist.searchAnime(cleanQuery, isSeries = false)
             }
             if (!tmdb.isConfigured || rawCandidates.isEmpty()) {
                 rawCandidates += fallback.searchMovies(cleanQuery)

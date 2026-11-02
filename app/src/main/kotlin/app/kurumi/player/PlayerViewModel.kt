@@ -86,7 +86,8 @@ class PlayerViewModel(
         .apply {
             addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    val isBuffering = playbackState == Player.STATE_BUFFERING
+                    // IDLE is the gap before prepare() finishes, so it counts as loading too.
+                    val isBuffering = playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_IDLE
                     _state.update {
                         it.copy(
                             buffering = isBuffering,

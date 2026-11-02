@@ -38,7 +38,7 @@ data class BrowserState(
 /**
  * Drive folder browser: starts in `My Drive/<rootFolderName>` (e.g. `My Drive/Kurumi`)
  * and lets the user browse folders, play any video directly, or assign any folder as a
- * typed [LibrarySection] (`Movies`, `TV Shows`, `Anime`, `Cartoons`).
+ * typed [LibrarySection] (`Movies`, `TV Shows`).
  */
 class BrowserViewModel(
     private val drive: DriveApi,

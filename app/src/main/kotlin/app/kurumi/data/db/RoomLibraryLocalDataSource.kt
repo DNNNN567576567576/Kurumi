@@ -152,7 +152,7 @@ class RoomLibraryLocalDataSource(
     private fun SectionEntity.toDomain() = LibrarySection(
         folderId = folderId,
         name = name,
-        type = runCatching { MediaType.valueOf(type) }.getOrDefault(MediaType.MOVIE),
+        type = MediaType.fromStoredName(type),
         lastScannedAt = lastScannedAt,
         changesStartPageToken = changesStartPageToken,
     )
@@ -168,7 +168,7 @@ class RoomLibraryLocalDataSource(
     private fun MediaItemEntity.toDomain() = MediaItem(
         id = id,
         sectionFolderId = sectionFolderId,
-        type = runCatching { MediaType.valueOf(type) }.getOrDefault(MediaType.MOVIE),
+        type = MediaType.fromStoredName(type),
         isSeries = isSeries,
         title = title,
         parsedTitle = parsedTitle,

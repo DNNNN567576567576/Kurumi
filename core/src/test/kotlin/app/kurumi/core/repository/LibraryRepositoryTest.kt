@@ -186,7 +186,7 @@ class LibraryRepositoryTest {
 
         val sections = repo.observeSections().first()
         assertEquals(2, sections.size)
-        assertEquals(setOf(MediaType.MOVIE, MediaType.ANIME), sections.map { it.type }.toSet())
+        assertEquals(setOf(MediaType.MOVIE, MediaType.TV_SHOW), sections.map { it.type }.toSet())
 
         val allItems = repo.observeLibrary().first()
         assertEquals(2, allItems.size)

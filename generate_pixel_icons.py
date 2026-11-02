@@ -2,7 +2,9 @@ from PIL import Image
 import numpy as np
 import os
 
-OUT_DIR = r"C:\Users\davit\Desktop\Gemini\Kurumi\app\src\main\res\drawable-nodpi"
+# Relative to this script, so it works wherever the project lives. Writes to a scratch folder on
+# purpose: the shipped px_*.png icons in res/drawable-nodpi are the Gemini set and must not be overwritten.
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "generated_pixel_icons")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # Color definitions (RGBA)

@@ -1,10 +1,11 @@
 package app.kurumi.ui
 
+import androidx.compose.ui.graphics.Color
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,12 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,59 +28,61 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kurumi.R
 import app.kurumi.auth.AuthState
-import app.kurumi.ui.theme.KurumiBg
-import app.kurumi.ui.theme.KurumiPink
+import app.kurumi.ui.theme.GradientButton
+import app.kurumi.ui.theme.KurumiGradient
 import app.kurumi.ui.theme.KurumiRed
-import app.kurumi.ui.theme.KurumiViolet
+import app.kurumi.ui.theme.KurumiTextDim
+import app.kurumi.ui.theme.PixelFont
 
 @Composable
 fun KurumiWordmark(size: Int = 28) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Image(
-            bitmap = ImageBitmap.imageResource(R.drawable.kurumi_icon_avatar),
+            painter = painterResource(R.drawable.kurumi_icon_avatar),
             contentDescription = "Kurumi",
-            filterQuality = FilterQuality.None,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size((size + 8).dp)
-                .clip(RoundedCornerShape(8.dp))
-                .border(1.5.dp, KurumiRed, RoundedCornerShape(8.dp)),
+                .size((size * 1.4f).dp)
+                .clip(RoundedCornerShape(10.dp))
+                .border(1.5.dp, KurumiRed, RoundedCornerShape(10.dp)),
         )
-        Image(
-            bitmap = ImageBitmap.imageResource(R.drawable.kurumi_cat_logo),
-            contentDescription = "Kurumi Logo",
-            filterQuality = FilterQuality.None,
-            contentScale = ContentScale.FillHeight,
-            modifier = Modifier.height((size + 6).dp),
+        Text(
+            text = "Kurumi",
+            fontFamily = PixelFont,
+            fontWeight = FontWeight.Bold,
+            fontSize = (size * 1.1f).sp,
+            style = LocalTextStyle.current.copy(brush = Brush.horizontalGradient(listOf(Color(0xFFEBC4FF), Color(0xFFE040FB), Color(0xFFB026FF)))),
         )
     }
 }
 
 @Composable
+private fun GradientTitle(text: String, fontSize: Int) {
+    Text(
+        text = text,
+        fontFamily = PixelFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = fontSize.sp,
+        textAlign = TextAlign.Center,
+        style = LocalTextStyle.current.copy(brush = Brush.horizontalGradient(listOf(Color(0xFFEBC4FF), Color(0xFFE040FB), Color(0xFFB026FF)))),
+    )
+}
+
+@Composable
 fun SplashScreen() {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF230F3D), KurumiBg, Color(0xFF090510)),
-                ),
-            ),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -89,21 +90,16 @@ fun SplashScreen() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Image(
-                bitmap = ImageBitmap.imageResource(R.drawable.kurumi_hero_mascot),
-                contentDescription = "Kurumi — Your personal movie companion",
-                filterQuality = FilterQuality.None,
+                painter = painterResource(R.drawable.kurumi_hero_mascot),
+                contentDescription = "Kurumi",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .width(260.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .border(2.dp, KurumiRed.copy(alpha = 0.65f), RoundedCornerShape(18.dp)),
+                modifier = Modifier.height(220.dp),
             )
+            GradientTitle("Kurumi", 40)
             Text(
-                text = "✦ Your personal movie companion ✦",
-                color = KurumiPink,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
+                text = "Your personal movie companion",
+                color = KurumiTextDim,
+                style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(4.dp))
             CircularProgressIndicator(color = KurumiRed, strokeWidth = 2.5.dp)
@@ -121,9 +117,7 @@ fun SignInScreen(
         onConsentResult(result.data)
     }
     Box(
-        Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF2A1048), KurumiBg, KurumiBg))),
+        Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -134,29 +128,21 @@ fun SignInScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Image(
-                bitmap = ImageBitmap.imageResource(R.drawable.kurumi_hero_mascot),
+                painter = painterResource(R.drawable.kurumi_hero_mascot),
                 contentDescription = "Kurumi",
-                filterQuality = FilterQuality.None,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .height(340.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .border(2.dp, KurumiRed.copy(alpha = 0.7f), RoundedCornerShape(18.dp)),
+                modifier = Modifier.height(260.dp),
             )
+            GradientTitle("Kurumi", 44)
             Text(
-                "Small anime girl · Big movie dreams ♡",
-                style = MaterialTheme.typography.labelLarge,
-                color = KurumiPink,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                "Your movies, shows, and anime — streamed straight from your Google Drive.",
+                "Your movies, shows and anime, streamed straight from your cloud storage.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = KurumiTextDim,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(4.dp))
-            Button(
+            Spacer(Modifier.height(6.dp))
+            GradientButton(
+                text = "Sign in",
                 onClick = {
                     val consent = state.consent
                     if (consent != null) {
@@ -165,20 +151,13 @@ fun SignInScreen(
                         onSignIn()
                     }
                 },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = KurumiRed,
-                    contentColor = Color(0xFF12071F),
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-            ) {
-                Text("✦ Sign in with Google Drive ✦", fontWeight = FontWeight.ExtraBold)
-            }
+                icon = R.drawable.px_cloud,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Text(
-                "Kurumi only asks for read-only access to Drive.",
+                "Kurumi only asks for read-only access.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = KurumiTextDim,
             )
             state.error?.let {
                 Text(
