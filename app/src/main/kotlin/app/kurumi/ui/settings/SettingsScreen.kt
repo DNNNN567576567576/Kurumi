@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -56,7 +57,6 @@ import app.kurumi.ui.theme.KurumiEdge
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
-import app.kurumi.ui.theme.PixelFont
 import app.kurumi.ui.theme.glass
 import org.koin.androidx.compose.koinViewModel
 import java.text.SimpleDateFormat
@@ -84,7 +84,6 @@ fun SettingsScreen(
             Text(
                 "Settings",
                 style = MaterialTheme.typography.titleLarge,
-                fontFamily = PixelFont,
                 color = KurumiText,
                 modifier = Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp),
             )
@@ -121,8 +120,8 @@ fun SettingsScreen(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(52.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .border(1.5.dp, KurumiRed, RoundedCornerShape(12.dp)),
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .border(1.dp, KurumiEdge, RoundedCornerShape(10.dp)),
                             )
                             Spacer(Modifier.width(14.dp))
                             Column {
@@ -147,7 +146,7 @@ fun SettingsScreen(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("Sign Out", color = KurumiText, fontWeight = FontWeight.SemiBold)
+                            Text("Sign out", color = KurumiText, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.weight(1f))
                         }
                     }
@@ -157,7 +156,7 @@ fun SettingsScreen(
             // 2. Library Sections & Sync
             item(key = "sections_header") {
                 val canScan = state.scanState == ScanState.Idle || state.scanState is ScanState.Error
-                SettingsCard(title = "Library folders & sync") {
+                SettingsCard(title = "Library folders and sync") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -165,7 +164,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             GradientButton(
-                                text = "Quick Sync",
+                                text = "Quick sync",
                                 onClick = vm::syncIncremental,
                                 icon = R.drawable.px_cloud,
                                 enabled = canScan,
@@ -199,7 +198,7 @@ fun SettingsScreen(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("Add / Assign Folder from Cloud", color = KurumiText, fontWeight = FontWeight.SemiBold)
+                            Text("Add folder from Drive", color = KurumiText, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.weight(1f))
                         }
 
@@ -229,19 +228,19 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = tmdbDraft,
                             onValueChange = { tmdbDraft = it },
-                            label = { Text("TMDB Read Token or v3 API Key") },
+                            label = { Text("TMDB read token or v3 API key") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(8.dp),
                             colors = kurumiFieldColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         OutlinedTextField(
                             value = langDraft,
                             onValueChange = { langDraft = it },
-                            label = { Text("Metadata Language (e.g. en-US, ja-JP, ka-GE)") },
+                            label = { Text("Metadata language (e.g. en-US, ja-JP, ka-GE)") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(8.dp),
                             colors = kurumiFieldColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -265,7 +264,7 @@ fun SettingsScreen(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text("Match Unmatched", color = KurumiText, fontWeight = FontWeight.SemiBold)
+                                Text("Match unmatched", color = KurumiText, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         savedBanner?.let { msg ->
@@ -275,32 +274,14 @@ fun SettingsScreen(
                 }
             }
 
-            // 4. Kurumi Mascot Footer
-            item(key = "mascot_footer") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.kurumi_sprite_standing),
-                        contentDescription = "Kurumi",
-                        modifier = Modifier.size(72.dp),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "Kurumi",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontFamily = PixelFont,
-                        color = KurumiText,
-                    )
-                    Text(
-                        text = "Midnight Violet Streamer · v1.0.0",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = KurumiTextDim,
-                    )
-                }
+            item(key = "version") {
+                Text(
+                    text = "Version 1.0.0",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = KurumiTextDim,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -327,13 +308,13 @@ private fun SettingsCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .glass(RoundedCornerShape(22.dp), solid = true)
+            .glass(RoundedCornerShape(12.dp), solid = true)
             .padding(18.dp),
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            fontFamily = PixelFont,
+            fontWeight = FontWeight.SemiBold,
             color = KurumiText,
         )
         Spacer(Modifier.height(14.dp))

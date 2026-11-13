@@ -2,7 +2,9 @@ package app.kurumi.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +63,9 @@ import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
-import app.kurumi.ui.theme.PixelFont
+import app.kurumi.ui.theme.KurumiAccentSoft
+import app.kurumi.ui.theme.KurumiBg
+import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.SectionTitle
 import app.kurumi.ui.theme.glass
 import coil.compose.AsyncImage
@@ -199,7 +203,7 @@ private fun HeroBanner(
 ) {
     val item = entry.item
     val imageUrl = item.backdropUrl ?: item.posterUrl
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(12.dp)
 
     Box(
         modifier = Modifier
@@ -223,13 +227,13 @@ private fun HeroBanner(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // scrim only behind the text so the artwork stays clear at the top
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0x330B0714),
-                            Color(0x990B0714),
-                            Color(0xF20B0714),
-                        ),
+                        0f to Color.Transparent,
+                        0.3f to KurumiBg.copy(alpha = 0.45f),
+                        0.6f to KurumiBg.copy(alpha = 0.85f),
+                        1f to KurumiBg.copy(alpha = 0.97f),
                     ),
                 ),
         )
@@ -249,7 +253,7 @@ private fun HeroBanner(
                         text = item.type.displayName.uppercase(Locale.US),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = KurumiRed,
+                        color = KurumiAccentSoft,
                     )
                 }
                 item.year?.let { year ->
@@ -288,11 +292,10 @@ private fun HeroBanner(
 
             Text(
                 text = item.title,
-                fontFamily = PixelFont,
-                fontSize = 32.sp,
+                fontSize = 30.sp,
                 lineHeight = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                color = KurumiText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -334,7 +337,7 @@ private fun ContinueWatchingRow(
     onOpenDetails: (ContinueWatchingEntry) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Continue Watching", Modifier.padding(horizontal = 16.dp))
+        SectionTitle("Continue watching", Modifier.padding(horizontal = 16.dp))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -350,6 +353,7 @@ private fun ContinueWatchingRow(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ContinueWatchingCard(
     entry: ContinueWatchingEntry,
@@ -357,79 +361,62 @@ private fun ContinueWatchingCard(
     onOpenDetails: () -> Unit,
 ) {
     val thumbUrl = entry.episode?.stillUrl ?: entry.item.backdropUrl ?: entry.item.posterUrl
-    val subtitle = entry.episode?.let { ep ->
-        "S%02dE%02d · %s".format(Locale.US, ep.seasonNumber, ep.episodeNumber, ep.title)
-    } ?: entry.item.year?.toString().orEmpty()
+    val shape = RoundedCornerShape(12.dp)
+    val leftMs = (entry.progress.durationMs - entry.progress.positionMs).coerceAtLeast(0L)
+    val leftMin = (leftMs / 60_000L).toInt()
+    val left = if (entry.progress.durationMs <= 0L) null else if (leftMin >= 60) "${leftMin / 60}h ${leftMin % 60}m left" else "$leftMin min left"
+    val meta = listOfNotNull(
+        entry.episode?.let { "S${it.seasonNumber}" },
+        entry.episode?.let { "E${it.episodeNumber}" },
+        left,
+    ).joinToString(" · ").ifBlank { entry.item.year?.toString().orEmpty() }
 
-    Column(
+    Box(
         modifier = Modifier
             .width(250.dp)
-            .glass(RoundedCornerShape(20.dp), solid = true),
+            .height(150.dp)
+            .clip(shape)
+            .background(KurumiSurface)
+            .combinedClickable(onClick = onPlay, onLongClick = onOpenDetails),
     ) {
+        if (thumbUrl != null) {
+            AsyncImage(
+                model = thumbUrl,
+                contentDescription = entry.item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(138.dp)
-                .clickable(onClick = onPlay),
-        ) {
-            if (thumbUrl != null) {
-                AsyncImage(
-                    model = thumbUrl,
-                    contentDescription = entry.item.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(listOf(Color(0x220B0714), Color(0x990B0714))),
-                    ),
-            )
-            GlassCircle(
-                size = 46.dp,
-                onClick = onPlay,
-                modifier = Modifier.align(Alignment.Center),
-            ) {
-                PixelIcon(
-                    painter = painterResource(R.drawable.px_play),
-                    contentDescription = "Resume",
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            if (entry.progress.fraction > 0f) {
-                GradientProgress(
-                    fraction = entry.progress.fraction,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                )
-            }
-        }
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, KurumiBg.copy(alpha = 0.9f)))),
+        )
         Column(
             modifier = Modifier
+                .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .clickable(onClick = onOpenDetails)
-                .padding(horizontal = 14.dp, vertical = 11.dp),
+                .padding(14.dp),
         ) {
             Text(
                 text = entry.item.title,
-                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = KurumiText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (subtitle.isNotBlank()) {
+            if (meta.isNotBlank()) {
                 Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
+                    text = meta,
+                    fontSize = 13.sp,
                     color = KurumiTextDim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            Spacer(Modifier.height(8.dp))
+            GradientProgress(fraction = entry.progress.fraction)
         }
     }
 }
@@ -467,7 +454,7 @@ fun PosterCard(
     onClick: () -> Unit,
 ) {
     val item = entry.item
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(10.dp)
     Column(
         modifier = modifier
             .width(130.dp)
@@ -478,8 +465,8 @@ fun PosterCard(
                 .fillMaxWidth()
                 .height(194.dp)
                 .clip(shape)
-                .background(KurumiPanelSolid)
-                .border(1.dp, KurumiEdgeSoft, shape),
+                .background(KurumiSurface)
+                .border(1.dp, KurumiEdge, shape),
         ) {
             if (item.posterUrl != null) {
                 AsyncImage(

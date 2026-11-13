@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,10 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,14 +29,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kurumi.ui.PixelIcon
 
-/** Dark-violet glass surface with a thin violet edge. */
-fun Modifier.glass(shape: Shape = RoundedCornerShape(18.dp), solid: Boolean = false): Modifier =
+/** Flat panel surface with a hairline edge. */
+fun Modifier.glass(shape: Shape = RoundedCornerShape(12.dp), solid: Boolean = false): Modifier =
     this
         .clip(shape)
         .background(if (solid) KurumiPanelSolid else KurumiPanel)
         .border(1.dp, KurumiEdge, shape)
 
-/** Round glass button; [accent] adds the gradient ring and glow used for the main action. */
+/** Round icon button; [accent] gives the main action an accent ring. */
 @Composable
 fun GlassCircle(
     size: Dp,
@@ -50,30 +45,18 @@ fun GlassCircle(
     accent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val ring = if (accent) Brush.linearGradient(KurumiGradient) else Brush.linearGradient(listOf(KurumiEdge, KurumiEdge))
     Box(
         modifier = modifier
             .size(size)
-            .drawBehind {
-                if (accent) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            listOf(Color(0x55E040FB), Color.Transparent),
-                            radius = this.size.minDimension * 0.85f,
-                        ),
-                        radius = this.size.minDimension * 0.85f,
-                    )
-                }
-            }
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(8.dp))
             .background(KurumiPanel)
-            .border(if (accent) 2.dp else 1.dp, ring, CircleShape)
+            .border(1.dp, if (accent) KurumiRed else KurumiEdge, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
 
-/** Dark-violet pill with a thin edge, for secondary actions. */
+/** Panel button with a hairline edge, for secondary actions. */
 @Composable
 fun GlassPill(
     onClick: () -> Unit,
@@ -82,7 +65,7 @@ fun GlassPill(
 ) {
     Row(
         modifier = modifier
-            .glass(RoundedCornerShape(50))
+            .glass(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -90,7 +73,7 @@ fun GlassPill(
     )
 }
 
-/** Primary action: violet-to-magenta gradient pill. */
+/** Primary action: solid accent button. */
 @Composable
 fun GradientButton(
     text: String,
@@ -101,11 +84,8 @@ fun GradientButton(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(
-                if (enabled) Brush.horizontalGradient(KurumiGradient)
-                else Brush.horizontalGradient(listOf(KurumiEdge, KurumiEdge)),
-            )
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (enabled) KurumiRed else KurumiEdge)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 22.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -116,20 +96,20 @@ fun GradientButton(
                 painter = painterResource(icon),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
-                tint = Color.White,
+                tint = KurumiOnAccent,
             )
             Spacer(Modifier.width(8.dp))
         }
         Text(
             text = text,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
+            color = KurumiOnAccent,
+            fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.labelLarge,
         )
     }
 }
 
-/** Selectable filter pill: gradient when selected, glass when not. */
+/** Selectable filter chip: tinted when selected, panel when not. */
 @Composable
 fun KurumiChip(
     label: String,
@@ -138,80 +118,68 @@ fun KurumiChip(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
 ) {
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = modifier
             .clip(shape)
-            .then(
-                if (selected) Modifier.background(Brush.horizontalGradient(KurumiGradient))
-                else Modifier.background(KurumiPanel).border(1.dp, KurumiEdge, shape),
-            )
+            .background(if (selected) KurumiChipSelected else KurumiPanel)
+            .border(1.dp, KurumiEdge, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            PixelIcon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+            PixelIcon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp), tint = if (selected) KurumiRed else KurumiInactive)
             Spacer(Modifier.width(8.dp))
         }
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) Color.White else KurumiTextDim,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) KurumiAccentSoft else KurumiTextDim,
         )
     }
 }
 
-/** Violet-to-magenta progress line, the same look as the player's seek bar. */
+/** Flat accent progress line. */
 @Composable
-fun GradientProgress(fraction: Float, modifier: Modifier = Modifier, height: Dp = 4.dp) {
-    val shape = RoundedCornerShape(50)
+fun GradientProgress(fraction: Float, modifier: Modifier = Modifier, height: Dp = 3.dp) {
+    val shape = RoundedCornerShape(2.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .clip(shape)
-            .background(Color(0xCC1A112B)),
+            .background(KurumiEdge),
     ) {
         Box(
             Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .background(Brush.horizontalGradient(KurumiGradient)),
+                .background(KurumiRed),
         )
     }
 }
 
-/** Section heading: gradient tick + pixel-font title. */
+/** Section heading. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .width(4.dp)
-                .height(18.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Brush.verticalGradient(listOf(KurumiGradient[2], KurumiGradient[0]))),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleLarge,
-            fontFamily = PixelFont,
-            fontWeight = FontWeight.Medium,
-            color = KurumiText,
-        )
-    }
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = KurumiText,
+    )
 }
 
-/** Small translucent badge (rating, resolution, type...). */
+/** Small badge (rating, resolution, type...). */
 @Composable
 fun GlassBadge(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xB30B0714))
+            .background(KurumiSurface)
             .border(1.dp, KurumiEdge, RoundedCornerShape(8.dp))
             .padding(horizontal = 7.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -219,23 +187,8 @@ fun GlassBadge(modifier: Modifier = Modifier, content: @Composable RowScope.() -
     )
 }
 
-/** App-wide background: deep violet with a soft glow in the top corner. */
+/** App-wide flat background. */
 @Composable
 fun AppBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF160D29), KurumiBg, KurumiBg)))
-            .drawBehind {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(Color(0x33A62DE8), Color.Transparent),
-                        center = Offset(size.width * 0.9f, 0f),
-                        radius = size.width * 0.9f,
-                    ),
-                    center = Offset(size.width * 0.9f, 0f),
-                    radius = size.width * 0.9f,
-                )
-            },
-    ) { content() }
+    Box(modifier = modifier.fillMaxSize().background(KurumiBg)) { content() }
 }

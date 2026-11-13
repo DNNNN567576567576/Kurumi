@@ -49,12 +49,12 @@ import app.kurumi.core.ui.LibraryViewModel
 import app.kurumi.ui.PixelIcon
 import app.kurumi.ui.home.PosterCard
 import app.kurumi.ui.theme.GlassCircle
+import app.kurumi.ui.theme.KurumiPanel
 import app.kurumi.ui.theme.KurumiChip
 import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
-import app.kurumi.ui.theme.PixelFont
 import app.kurumi.ui.theme.glass
 
 @Composable
@@ -94,7 +94,7 @@ fun LibraryGridScreen(
                         onValueChange = vm::updateSearchQuery,
                         placeholder = { Text("Search title, genre, cast", color = KurumiTextDim) },
                         singleLine = true,
-                        shape = RoundedCornerShape(50),
+                        shape = RoundedCornerShape(8.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = KurumiPanelSolid,
                             unfocusedContainerColor = KurumiPanelSolid,
@@ -106,7 +106,7 @@ fun LibraryGridScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .glass(RoundedCornerShape(50), solid = true)
+                            .glass(RoundedCornerShape(8.dp), solid = true)
                             .focusRequester(searchFocus),
                     )
                     Spacer(Modifier.size(10.dp))
@@ -127,9 +127,8 @@ fun LibraryGridScreen(
                     ) {
                         Text(
                             "Library",
-                            fontFamily = PixelFont,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = KurumiText,
                         )
                         Text(
@@ -158,8 +157,8 @@ fun LibraryGridScreen(
                             DropdownMenu(
                                 expanded = showSortMenu,
                                 onDismissRequest = { showSortMenu = false },
-                                containerColor = Color(0xFF140D22),
-                                shape = RoundedCornerShape(18.dp),
+                                containerColor = KurumiPanel,
+                                shape = RoundedCornerShape(12.dp),
                             ) {
                                 LibrarySortOption.entries.forEach { option ->
                                     val selected = state.sortOption == option

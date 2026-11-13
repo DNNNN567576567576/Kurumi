@@ -4,7 +4,9 @@ import app.kurumi.ui.theme.GlassCircle
 import app.kurumi.ui.theme.GlassPill
 import app.kurumi.ui.theme.GradientButton
 import app.kurumi.ui.theme.KurumiEdge
-import app.kurumi.ui.theme.KurumiGradient
+import app.kurumi.ui.theme.KurumiAccentSoft
+import app.kurumi.ui.theme.KurumiChipSelected
+import app.kurumi.ui.theme.KurumiInactive
 import app.kurumi.ui.theme.KurumiPanel
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
@@ -271,9 +273,9 @@ fun PlayerScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 64.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(KurumiPanel)
-                    .border(1.dp, KurumiEdge, RoundedCornerShape(50))
+                    .border(1.dp, KurumiEdge, RoundedCornerShape(12.dp))
                     .padding(horizontal = 18.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -335,9 +337,9 @@ fun PlayerScreen(
                     .align(Alignment.BottomEnd)
                     .padding(24.dp)
                     .widthIn(max = 320.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(KurumiPanel)
-                    .border(1.dp, KurumiEdge, RoundedCornerShape(18.dp))
+                    .border(1.dp, KurumiEdge, RoundedCornerShape(12.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -358,7 +360,7 @@ fun PlayerScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GradientButton(text = "Play Now", onClick = vm::playNextEpisodeNow)
+                    GradientButton(text = "Play now", onClick = vm::playNextEpisodeNow)
                     TextButton(onClick = vm::cancelNextEpisodeCountdown) {
                         Text("Cancel", color = KurumiTextDim)
                     }
@@ -429,15 +431,7 @@ private fun PlayerControlsOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF0E0918).copy(alpha = 0.88f),
-                        Color.Transparent,
-                        Color(0xFF0E0918).copy(alpha = 0.92f),
-                    ),
-                ),
-            ),
+            .background(Color.Black.copy(alpha = 0.5f)),
     ) {
         // Top bar: Back, Title, Tracks, Speed, PiP
         Row(
@@ -503,8 +497,8 @@ private fun PlayerControlsOverlay(
                 if (state.buffering && state.error == null) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(36.dp),
-                        color = Color(0xFFE040FB),
-                        trackColor = Color(0x33CBB6E2),
+                        color = KurumiRed,
+                        trackColor = KurumiEdge,
                         strokeWidth = 3.dp,
                     )
                 } else {
@@ -673,15 +667,15 @@ private fun PlayerDialog(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(16.dp)
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.border(1.dp, KurumiEdge, shape),
         shape = shape,
-        containerColor = Color(0xFF140D22),
+        containerColor = KurumiPanel,
         titleContentColor = KurumiText,
         textContentColor = KurumiText,
-        title = { Text(title, fontWeight = FontWeight.Bold) },
+        title = { Text(title, fontWeight = FontWeight.SemiBold) },
         text = content,
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(confirmText, color = KurumiRed, fontWeight = FontWeight.SemiBold) }
@@ -695,7 +689,7 @@ private fun DialogSection(text: String) {
         text = text.uppercase(),
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
-        color = KurumiRed,
+        color = KurumiAccentSoft,
         modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
     )
 }
@@ -705,8 +699,8 @@ private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) Color(0x33A62DE8) else Color.Transparent)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) KurumiChipSelected else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -788,10 +782,7 @@ private fun PauseWhenStopped(vm: PlayerViewModel) {
     }
 }
 
-private val SeekTrackBg = Color(0xFF1A112B)
-private val SeekTrackEdge = Color(0xFF3B2563)
-
-/** Slim dark-violet seek bar: buffered strip, gradient progress, glowing round thumb. */
+/** Slim flat seek bar: buffered strip, accent progress, round thumb. */
 @Composable
 private fun PremiumSeekBar(
     value: Float,
@@ -803,7 +794,7 @@ private fun PremiumSeekBar(
     modifier: Modifier = Modifier,
 ) {
     val progress = (value / duration).coerceIn(0f, 1f)
-    val trackShape = RoundedCornerShape(50)
+    val trackShape = RoundedCornerShape(2.dp)
     var widthPx by remember { mutableFloatStateOf(1f) }
     val density = LocalDensity.current
     val thumbSize = if (dragging) 20.dp else 14.dp
@@ -838,38 +829,27 @@ private fun PremiumSeekBar(
                 .fillMaxWidth()
                 .height(if (dragging) 8.dp else 5.dp)
                 .clip(trackShape)
-                .background(SeekTrackBg)
-                .border(1.dp, SeekTrackEdge, trackShape),
+                .background(KurumiEdge),
         ) {
             Box(
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(bufferedFraction)
-                    .background(Color(0x40CBB6E2)),
+                    .background(KurumiInactive.copy(alpha = 0.5f)),
             )
             Box(
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(progress)
-                    .background(Brush.horizontalGradient(KurumiGradient)),
+                    .background(KurumiRed),
             )
         }
         Box(
             modifier = Modifier
                 .offset { IntOffset((progress * (widthPx - thumbPx)).roundToInt(), 0) }
                 .size(thumbSize)
-                .drawBehind {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            listOf(Color(0x66E040FB), Color.Transparent),
-                            radius = size.minDimension * 1.3f,
-                        ),
-                        radius = size.minDimension * 1.3f,
-                    )
-                }
                 .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color(0xFFF3E5FF), Color(0xFFC77DFF))))
-                .border(2.dp, Color(0xFFE040FB), CircleShape),
+                .background(KurumiRed),
         )
     }
 }

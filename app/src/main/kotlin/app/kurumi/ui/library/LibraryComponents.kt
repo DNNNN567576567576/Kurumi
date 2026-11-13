@@ -121,8 +121,8 @@ fun ScanStatusBanner(
                     trackColor = KurumiEdge,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(50)),
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp)),
                 )
             }
         }
@@ -165,7 +165,7 @@ fun ScanStatusBanner(
                     Text(
                         scanState.message,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFFF8A80),
+                        color = KurumiError,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = onRetry) {
@@ -183,7 +183,7 @@ private fun BannerCard(content: @Composable androidx.compose.foundation.layout.C
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .glass(RoundedCornerShape(16.dp), solid = true)
+            .glass(RoundedCornerShape(12.dp), solid = true)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         content = content,
     )
@@ -195,13 +195,13 @@ fun PosterThumbnail(
     isSeries: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = modifier
             .size(width = 64.dp, height = 96.dp)
             .clip(shape)
-            .background(KurumiPanelSolid)
-            .border(1.dp, KurumiEdgeSoft, shape),
+            .background(KurumiSurface)
+            .border(1.dp, KurumiEdge, shape),
         contentAlignment = Alignment.Center,
     ) {
         if (posterUrl != null) {
@@ -230,12 +230,12 @@ fun FixMatchDialog(
     onClearToFilename: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val dialogShape = RoundedCornerShape(24.dp)
+    val dialogShape = RoundedCornerShape(16.dp)
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.border(1.dp, KurumiEdge, dialogShape),
         shape = dialogShape,
-        containerColor = Color(0xFF140D22),
+        containerColor = KurumiPanel,
         title = {
             Column {
                 Text("Fix Match", style = MaterialTheme.typography.titleLarge, color = KurumiText)
@@ -258,7 +258,7 @@ fun FixMatchDialog(
                     onValueChange = onQueryChange,
                     label = { Text("Search title") },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = KurumiRed,
                         unfocusedBorderColor = KurumiEdge,
@@ -319,7 +319,7 @@ fun FixMatchDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .glass(RoundedCornerShape(16.dp), solid = true)
+                                        .glass(RoundedCornerShape(12.dp), solid = true)
                                         .clickable { onSelectCandidate(candidate) }
                                         .padding(10.dp),
                                     verticalAlignment = Alignment.Top,
@@ -461,11 +461,11 @@ fun SmallBadge(text: String, highlight: Boolean = false) {
         text = text,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.SemiBold,
-        color = if (highlight) KurumiRed else KurumiTextDim,
+        color = if (highlight) KurumiAccentSoft else KurumiTextDim,
         modifier = Modifier
             .clip(shape)
-            .background(if (highlight) Color(0x26E040FB) else KurumiPanelSolid)
-            .border(1.dp, if (highlight) Color(0x55E040FB) else KurumiEdge, shape)
+            .background(if (highlight) KurumiChipSelected else KurumiPanelSolid)
+            .border(1.dp, if (highlight) KurumiEdge else KurumiEdge, shape)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     )
 }
@@ -490,14 +490,14 @@ fun EmptyLibraryState(
         ) {
             Image(
                 painter = painterResource(
-                    if (loading) R.drawable.kurumi_sprite_cat else R.drawable.kurumi_expr_sleep,
+                    if (loading) R.drawable.kurumi_sitting_art else R.drawable.kurumi_expr_sleep,
                 ),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(112.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(1.dp, KurumiEdge, RoundedCornerShape(24.dp)),
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, KurumiEdge, RoundedCornerShape(10.dp)),
             )
             if (loading) {
                 CircularProgressIndicator(color = KurumiRed, trackColor = KurumiEdge, strokeWidth = 2.dp)

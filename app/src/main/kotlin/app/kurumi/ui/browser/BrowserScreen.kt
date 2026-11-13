@@ -61,12 +61,13 @@ import app.kurumi.ui.theme.GlassPill
 import app.kurumi.ui.theme.GradientButton
 import app.kurumi.ui.theme.KurumiChip
 import app.kurumi.ui.theme.KurumiEdge
-import app.kurumi.ui.theme.KurumiGradient
+import app.kurumi.ui.theme.KurumiOnAccent
+import app.kurumi.ui.theme.KurumiSurface
+import app.kurumi.ui.theme.KurumiPanel
 import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
-import app.kurumi.ui.theme.PixelFont
 import app.kurumi.ui.theme.glass
 import org.koin.androidx.compose.koinViewModel
 import java.util.Locale
@@ -107,7 +108,6 @@ fun BrowserScreen(
                 Text(
                     "Folders",
                     style = MaterialTheme.typography.titleLarge,
-                    fontFamily = PixelFont,
                     color = KurumiText,
                     modifier = Modifier.weight(1f),
                 )
@@ -124,7 +124,7 @@ fun BrowserScreen(
             val current = state.current
             if (current != null && current.id != "root") {
                 val section = state.currentSection
-                val pillShape = RoundedCornerShape(50)
+                val pillShape = RoundedCornerShape(8.dp)
                 Row(
                     modifier = Modifier
                         .clip(pillShape)
@@ -134,7 +134,7 @@ fun BrowserScreen(
                                     .background(KurumiPanelSolid)
                                     .border(1.dp, KurumiEdge, pillShape)
                             } else {
-                                Modifier.background(Brush.horizontalGradient(KurumiGradient))
+                                Modifier.background(KurumiRed)
                             },
                         )
                         .clickable { showSectionDialog = true }
@@ -152,6 +152,7 @@ fun BrowserScreen(
                             painter = painterResource(R.drawable.px_folder),
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
+                            tint = KurumiOnAccent,
                         )
                     }
                     Spacer(Modifier.width(10.dp))
@@ -159,10 +160,10 @@ fun BrowserScreen(
                         if (section != null) {
                             "Section: ${section.type.displayName}"
                         } else {
-                            "Set Library Section"
+                            "Set library section"
                         },
-                        color = if (section != null) KurumiText else Color.White,
-                        fontWeight = FontWeight.Bold,
+                        color = if (section != null) KurumiText else KurumiOnAccent,
+                        fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
@@ -227,10 +228,10 @@ private fun AssignSectionDialog(
     onRemoveSection: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val dialogShape = RoundedCornerShape(24.dp)
+    val dialogShape = RoundedCornerShape(16.dp)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF140D22),
+        containerColor = KurumiPanel,
         shape = dialogShape,
         modifier = Modifier.border(1.dp, KurumiEdge, dialogShape),
         titleContentColor = KurumiText,
@@ -332,7 +333,7 @@ private fun FileList(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glass(RoundedCornerShape(18.dp), solid = true)
+                    .glass(RoundedCornerShape(12.dp), solid = true)
                     .clickable { if (item.isFolder) onOpen(item) else onPlay(item) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -340,8 +341,8 @@ private fun FileList(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF211534)),
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(KurumiSurface),
                     contentAlignment = Alignment.Center,
                 ) {
                     val rowIcon = if (item.isFolder) {

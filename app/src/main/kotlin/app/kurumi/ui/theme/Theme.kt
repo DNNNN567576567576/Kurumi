@@ -1,71 +1,65 @@
 package app.kurumi.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import app.kurumi.R
 
-// Kurumi dark-violet palette. Surfaces are near-black violet; accents run violet -> magenta.
-val KurumiRed = Color(0xFFE040FB) // Primary neon magenta-violet accent
-val KurumiViolet = Color(0xFF9C27B0) // Deep violet glow
-val KurumiPink = Color(0xFFF48FB1) // Pastel lavender-pink highlight
-val KurumiBg = Color(0xFF0B0714) // App background
-val KurumiSurface = Color(0xFF1A112B) // Card surface
-val KurumiSurfaceHigh = Color(0xFF271940) // Elevated container
-
-/** Glass surface used by bars, buttons, dialogs and cards (translucent dark violet). */
-val KurumiPanel = Color(0xE61A112B)
-val KurumiPanelSolid = Color(0xFF171027)
-val KurumiEdge = Color(0xFF3B2563)
-val KurumiEdgeSoft = Color(0x663B2563)
-val KurumiText = Color(0xFFF5EEFF)
-val KurumiTextDim = Color(0xFFB9A6D6)
-
-/** Violet -> magenta gradient shared by progress bars, primary buttons and selected chips. */
-val KurumiGradient = listOf(Color(0xFF5E1D9E), Color(0xFFA62DE8), Color(0xFFE040FB))
+// "Velvet" palette: flat plum surfaces, one lavender accent, hairline edges.
+val KurumiRed = Color(0xFFB794F4) // Accent (primary)
+val KurumiAccentSoft = Color(0xFFC9A8F0) // Small labels, selected chip text
+val KurumiOnAccent = Color(0xFF1E1229) // Text/icon on accent
+val KurumiBg = Color(0xFF160E1F) // App background
+val KurumiSurface = Color(0xFF24172F) // Card surface, poster placeholder
+val KurumiSurfaceHigh = Color(0xFF2B1B3A) // Elevated container
+val KurumiPanel = Color(0xFF1D1328) // Dialogs, sheets, bars (solid)
+val KurumiPanelSolid = KurumiPanel
+val KurumiEdge = Color(0xFF33233F) // Hairline border
+val KurumiEdgeSoft = KurumiEdge
+val KurumiText = Color(0xFFF3ECF7)
+val KurumiTextDim = Color(0xFFB6A3C6)
+val KurumiInactive = Color(0xFF7C6889)
+val KurumiError = Color(0xFFF2A5A5)
+val KurumiChipSelected = Color(0xFF2E2140)
 
 private val KurumiColors = darkColorScheme(
     primary = KurumiRed,
-    onPrimary = Color(0xFF12071F),
-    primaryContainer = Color(0xFF3A1A66),
-    onPrimaryContainer = Color(0xFFF3E5FF),
-    secondary = KurumiPink,
-    onSecondary = Color(0xFF1A0E29),
+    onPrimary = KurumiOnAccent,
+    primaryContainer = KurumiChipSelected,
+    onPrimaryContainer = KurumiText,
+    secondary = KurumiAccentSoft,
+    onSecondary = KurumiOnAccent,
     secondaryContainer = KurumiSurfaceHigh,
-    onSecondaryContainer = Color(0xFFF3E5F5),
+    onSecondaryContainer = KurumiText,
     background = KurumiBg,
     onBackground = KurumiText,
-    surface = Color(0xFF120B1F),
+    surface = KurumiBg,
     onSurface = KurumiText,
     surfaceVariant = KurumiSurface,
     onSurfaceVariant = KurumiTextDim,
     surfaceContainer = KurumiSurface,
     surfaceContainerHigh = KurumiSurfaceHigh,
     outline = KurumiEdge,
-    outlineVariant = Color(0xFF2A1A47),
-    error = Color(0xFFFF5252),
+    outlineVariant = KurumiEdge,
+    error = KurumiError,
 )
 
 @OptIn(ExperimentalTextApi::class)
 private fun variable(res: Int, weight: Int) =
     Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
 
-/** Pixel display face for titles and section headers. */
-val PixelFont = FontFamily(
-    variable(R.font.pixelify_sans, 400),
-    variable(R.font.pixelify_sans, 500),
-    variable(R.font.pixelify_sans, 600),
-    variable(R.font.pixelify_sans, 700),
-)
-
-/** Clean UI face for everything you read. */
+/** Inter, the only UI face. */
 val BodyFont = FontFamily(
     variable(R.font.inter, 400),
     variable(R.font.inter, 500),
@@ -75,14 +69,17 @@ val BodyFont = FontFamily(
 )
 
 private val Base = Typography()
+private fun TextStyle.display() =
+    copy(fontFamily = BodyFont, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp)
+
 private val KurumiTypography = Typography(
-    displayLarge = Base.displayLarge.copy(fontFamily = PixelFont),
-    displayMedium = Base.displayMedium.copy(fontFamily = PixelFont),
-    displaySmall = Base.displaySmall.copy(fontFamily = PixelFont),
-    headlineLarge = Base.headlineLarge.copy(fontFamily = PixelFont),
-    headlineMedium = Base.headlineMedium.copy(fontFamily = PixelFont),
-    headlineSmall = Base.headlineSmall.copy(fontFamily = PixelFont),
-    titleLarge = Base.titleLarge.copy(fontFamily = PixelFont),
+    displayLarge = Base.displayLarge.display(),
+    displayMedium = Base.displayMedium.display(),
+    displaySmall = Base.displaySmall.display(),
+    headlineLarge = Base.headlineLarge.display(),
+    headlineMedium = Base.headlineMedium.display(),
+    headlineSmall = Base.headlineSmall.display(),
+    titleLarge = Base.titleLarge.copy(fontFamily = BodyFont, fontWeight = FontWeight.SemiBold),
     titleMedium = Base.titleMedium.copy(fontFamily = BodyFont),
     titleSmall = Base.titleSmall.copy(fontFamily = BodyFont),
     bodyLarge = Base.bodyLarge.copy(fontFamily = BodyFont),
@@ -98,6 +95,6 @@ fun KurumiTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = KurumiColors,
         typography = KurumiTypography,
-        content = content,
+        content = { CompositionLocalProvider(LocalContentColor provides KurumiText, content = content) },
     )
 }

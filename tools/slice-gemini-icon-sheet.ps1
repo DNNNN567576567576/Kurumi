@@ -1,22 +1,22 @@
+param([Parameter(Mandatory)][string]$Src, [string]$Out)
+# $PSScriptRoot is empty in param defaults on Windows PowerShell 5.1, so resolve here
+if (-not $Out) { $Out = Join-Path $PSScriptRoot '..\app\src\main\res\drawable-nodpi' }
 Add-Type -AssemblyName System.Drawing
-$src = "C:\Users\davit\Desktop\Kurumi\Gemini_Generated_Image_2oj10n2oj10n2oj1.jpg"
-$out = "C:\Users\davit\AppData\Local\Temp\claude\C--Users-davit--claude-spares-spare-h9fuLP\6df88a3c-5774-4c7b-887a-28b6171f29f5\scratchpad\icons"
-New-Item -ItemType Directory -Force $out | Out-Null
+New-Item -ItemType Directory -Force $Out | Out-Null
 $names = @(
  'home','library','folder','settings_cog','arrow_left','chevron_right',
  'play','pause','forward','undo','redo','badge_captions',
  'speed_fast','picture_in_picture','search','close','plus','sort_vertical',
  'reload','cloud','trash','logout','circle_info','star',
  'video','tv','check','user','headphone','sun')
-# row icon regions in source pixels: top, bottom (just above each row's labels)
-$rows = @(@(0,322), @(432,727), @(800,1156), @(1275,1600), @(1665,1988))
-$img = New-Object System.Drawing.Bitmap $src
+$img = New-Object System.Drawing.Bitmap $Src
 $cw = $img.Width / 6.0
+$rh = $img.Height / 5.0
 $size = 128
 for ($i = 0; $i -lt 30; $i++) {
   $r = [math]::Floor($i / 6); $c = $i % 6
   $x0 = [int][math]::Round($c * $cw); $x1 = [int][math]::Round(($c + 1) * $cw)
-  $y0 = $rows[$r][0]; $y1 = $rows[$r][1]
+  $y0 = [int][math]::Round($r * $rh); $y1 = [int][math]::Round(($r + 1) * $rh)
   $w = $x1 - $x0; $h = $y1 - $y0
   $cell = New-Object System.Drawing.Bitmap $w, $h, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $minX = $w; $minY = $h; $maxX = -1; $maxY = -1
@@ -51,7 +51,7 @@ for ($i = 0; $i -lt 30; $i++) {
   $srcRect = New-Object System.Drawing.RectangleF($minX, $minY, $bw, $bh)
   $g2.DrawImage($cell, $destRect, $srcRect, [System.Drawing.GraphicsUnit]::Pixel)
   $g2.Dispose()
-  $dst.Save("$out\px_$($names[$i]).png", [System.Drawing.Imaging.ImageFormat]::Png)
+  $dst.Save("$Out\px_$($names[$i]).png", [System.Drawing.Imaging.ImageFormat]::Png)
   $dst.Dispose(); $cell.Dispose()
 }
 $img.Dispose()
@@ -60,9 +60,9 @@ $sheet = New-Object System.Drawing.Bitmap (6 * 140), (5 * 140)
 $gs = [System.Drawing.Graphics]::FromImage($sheet)
 $gs.Clear([System.Drawing.Color]::FromArgb(14, 9, 24))
 for ($i = 0; $i -lt 30; $i++) {
-  $t = [System.Drawing.Image]::FromFile("$out\px_$($names[$i]).png")
+  $t = [System.Drawing.Image]::FromFile("$Out\px_$($names[$i]).png")
   $gs.DrawImage($t, ($i % 6) * 140 + 6, [math]::Floor($i / 6) * 140 + 6, 128, 128)
   $t.Dispose()
 }
-$sheet.Save("$out\_sheet.png", [System.Drawing.Imaging.ImageFormat]::Png)
+$sheet.Save("$env:TEMP\_sheet.png", [System.Drawing.Imaging.ImageFormat]::Png)
 "done"

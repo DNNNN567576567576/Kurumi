@@ -37,10 +37,10 @@ import androidx.compose.ui.unit.sp
 import app.kurumi.R
 import app.kurumi.auth.AuthState
 import app.kurumi.ui.theme.GradientButton
-import app.kurumi.ui.theme.KurumiGradient
+import app.kurumi.ui.theme.KurumiText
+import app.kurumi.ui.theme.KurumiEdge
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiTextDim
-import app.kurumi.ui.theme.PixelFont
 
 @Composable
 fun KurumiWordmark(size: Int = 28) {
@@ -55,27 +55,25 @@ fun KurumiWordmark(size: Int = 28) {
             modifier = Modifier
                 .size((size * 1.4f).dp)
                 .clip(RoundedCornerShape(10.dp))
-                .border(1.5.dp, KurumiRed, RoundedCornerShape(10.dp)),
+                .border(1.dp, KurumiEdge, RoundedCornerShape(10.dp)),
         )
         Text(
             text = "Kurumi",
-            fontFamily = PixelFont,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             fontSize = (size * 1.1f).sp,
-            style = LocalTextStyle.current.copy(brush = Brush.horizontalGradient(listOf(Color(0xFFEBC4FF), Color(0xFFE040FB), Color(0xFFB026FF)))),
+            color = KurumiText,
         )
     }
 }
 
 @Composable
-private fun GradientTitle(text: String, fontSize: Int) {
+private fun TitleText(text: String, fontSize: Int) {
     Text(
         text = text,
-        fontFamily = PixelFont,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = fontSize.sp,
         textAlign = TextAlign.Center,
-        style = LocalTextStyle.current.copy(brush = Brush.horizontalGradient(listOf(Color(0xFFEBC4FF), Color(0xFFE040FB), Color(0xFFB026FF)))),
+        color = KurumiText,
     )
 }
 
@@ -93,11 +91,11 @@ fun SplashScreen() {
                 painter = painterResource(R.drawable.kurumi_hero_mascot),
                 contentDescription = "Kurumi",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.height(220.dp),
+                modifier = Modifier.height(120.dp),
             )
-            GradientTitle("Kurumi", 40)
+            TitleText("Kurumi", 40)
             Text(
-                text = "Your personal movie companion",
+                text = "Your movies and shows, from Google Drive",
                 color = KurumiTextDim,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -131,9 +129,9 @@ fun SignInScreen(
                 painter = painterResource(R.drawable.kurumi_hero_mascot),
                 contentDescription = "Kurumi",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.height(260.dp),
+                modifier = Modifier.height(140.dp),
             )
-            GradientTitle("Kurumi", 44)
+            TitleText("Kurumi", 44)
             Text(
                 "Your movies, shows and anime, streamed straight from your cloud storage.",
                 style = MaterialTheme.typography.bodyMedium,

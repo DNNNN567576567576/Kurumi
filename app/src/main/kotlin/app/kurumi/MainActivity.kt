@@ -1,6 +1,5 @@
 package app.kurumi
 
-import androidx.compose.ui.draw.alpha
 
 import android.net.Uri
 import android.os.Bundle
@@ -68,7 +67,8 @@ import app.kurumi.ui.player.PlayerScreen
 import app.kurumi.ui.settings.SettingsScreen
 import app.kurumi.ui.theme.AppBackdrop
 import app.kurumi.ui.theme.KurumiEdge
-import app.kurumi.ui.theme.KurumiGradient
+import app.kurumi.ui.theme.KurumiInactive
+import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
@@ -226,7 +226,7 @@ private fun KurumiNavHost(
     }
 }
 
-/** Dark-violet bottom bar: thin top edge, selected tab sits in a soft gradient pill. */
+/** Bottom bar: hairline top edge, accent for the selected tab. */
 @Composable
 private fun GlassNavBar(currentRoute: String?, onSelect: (TopDestination) -> Unit) {
     Column(modifier = Modifier.background(KurumiPanelSolid)) {
@@ -254,42 +254,17 @@ private fun GlassNavBar(currentRoute: String?, onSelect: (TopDestination) -> Uni
                         ) { if (!selected) onSelect(dest) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .width(58.dp)
-                            .height(32.dp)
-                            .clip(RoundedCornerShape(50))
-                            .then(
-                                if (selected) {
-                                    Modifier
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                listOf(
-                                                    KurumiGradient[0].copy(alpha = 0.55f),
-                                                    KurumiGradient[1].copy(alpha = 0.35f),
-                                                ),
-                                            ),
-                                        )
-                                        .border(1.dp, KurumiGradient[1].copy(alpha = 0.6f), RoundedCornerShape(50))
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        PixelIcon(
-                            painter = painterResource(dest.icon),
-                            contentDescription = dest.label,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .then(if (selected) Modifier else Modifier.alpha60()),
-                        )
-                    }
+                    PixelIcon(
+                        painter = painterResource(dest.icon),
+                        contentDescription = dest.label,
+                        modifier = Modifier.padding(top = 4.dp).size(24.dp),
+                        tint = if (selected) KurumiRed else KurumiInactive,
+                    )
                     Text(
                         text = dest.label,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) KurumiText else KurumiTextDim,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (selected) KurumiRed else KurumiInactive,
                         modifier = Modifier.padding(top = 3.dp),
                     )
                 }
@@ -297,5 +272,3 @@ private fun GlassNavBar(currentRoute: String?, onSelect: (TopDestination) -> Uni
         }
     }
 }
-
-private fun Modifier.alpha60(): Modifier = this.then(Modifier.alpha(0.6f))

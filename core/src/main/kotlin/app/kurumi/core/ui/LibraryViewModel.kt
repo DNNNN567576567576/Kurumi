@@ -97,7 +97,7 @@ data class LibraryUiState(
 
             val recentlyAdded = allItems.sortedByDescending { it.item.addedAt }.take(15)
             if (recentlyAdded.isNotEmpty()) {
-                rows += HomeRow("recent", "Recently Added", recentlyAdded)
+                rows += HomeRow("recent", "Recently added", recentlyAdded)
             }
 
             val movieItems = allItems.filter { it.item.type == MediaType.MOVIE }
@@ -107,7 +107,7 @@ data class LibraryUiState(
 
             val tvItems = allItems.filter { it.item.type == MediaType.TV_SHOW }
             if (tvItems.isNotEmpty()) {
-                rows += HomeRow("tv", "TV Shows", tvItems)
+                rows += HomeRow("tv", "TV shows", tvItems)
             }
 
             // Dynamic top genre rows

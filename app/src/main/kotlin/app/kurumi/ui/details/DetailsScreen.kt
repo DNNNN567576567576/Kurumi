@@ -86,7 +86,8 @@ import app.kurumi.ui.theme.KurumiEdgeSoft
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
-import app.kurumi.ui.theme.PixelFont
+import app.kurumi.ui.theme.KurumiBg
+import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.SectionTitle
 import app.kurumi.ui.theme.glass
 import coil.compose.AsyncImage
@@ -145,11 +146,9 @@ fun DetailsScreen(
                                 .height(320.dp)
                                 .background(
                                     Brush.verticalGradient(
-                                        colors = listOf(
-                                            Color(0xFF0B0714).copy(alpha = 0.55f),
-                                            Color(0xFF0B0714).copy(alpha = 0.80f),
-                                            Color(0xFF0B0714),
-                                        ),
+                                        0f to Color.Transparent,
+                                        0.4f to KurumiBg.copy(alpha = 0.35f),
+                                        1f to KurumiBg,
                                     ),
                                 ),
                         )
@@ -165,17 +164,16 @@ fun DetailsScreen(
                                 isSeries = item.isSeries,
                                 modifier = Modifier
                                     .size(width = 112.dp, height = 168.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .border(1.dp, KurumiEdgeSoft, RoundedCornerShape(18.dp)),
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .border(1.dp, KurumiEdgeSoft, RoundedCornerShape(10.dp)),
                             )
                             Spacer(Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = item.title,
-                                    fontFamily = PixelFont,
                                     fontSize = 30.sp,
                                     lineHeight = 34.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = KurumiText,
                                 )
                                 Spacer(Modifier.height(10.dp))
@@ -251,14 +249,14 @@ fun DetailsScreen(
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Spacer(Modifier.weight(1f))
-                                Image(
-                                    painter = painterResource(if (state.isAllWatched) R.drawable.kurumi_expr_happy else R.drawable.kurumi_expr_question),
+                                PixelIcon(
+                                    painter = painterResource(if (state.isAllWatched) R.drawable.px_check else R.drawable.px_plus),
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = if (state.isAllWatched) "Watched" else "Mark Watched",
+                                    text = if (state.isAllWatched) "Watched" else "Mark watched",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = KurumiText,
@@ -278,7 +276,7 @@ fun DetailsScreen(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "Fix Match",
+                                    text = "Fix match",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = KurumiText,
@@ -366,7 +364,7 @@ fun DetailsScreen(
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .height(112.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0xF00B0714), Color.Transparent))),
+                    .background(Brush.verticalGradient(listOf(KurumiBg.copy(alpha = 0.9f), Color.Transparent))),
             )
             Row(
                 modifier = Modifier
@@ -385,7 +383,7 @@ fun DetailsScreen(
                 GlassCircle(size = 44.dp, onClick = vm::openFixMatch) {
                     PixelIcon(
                         painter = painterResource(R.drawable.px_settings_cog),
-                        contentDescription = "Fix Match",
+                        contentDescription = "Fix match",
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -416,7 +414,7 @@ private fun CastCard(member: CastMember) {
             modifier = Modifier
                 .size(68.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF1A112B))
+                .background(KurumiSurface)
                 .border(1.dp, KurumiEdge, CircleShape),
         ) {
             if (member.photoUrl != null) {
@@ -471,7 +469,7 @@ private fun DetailsEpisodeCard(
     val completed = progress?.completed == true
     val fraction = progress?.fraction ?: 0f
 
-    val cardShape = RoundedCornerShape(18.dp)
+    val cardShape = RoundedCornerShape(10.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -488,8 +486,8 @@ private fun DetailsEpisodeCard(
             Box(
                 modifier = Modifier
                     .size(width = 112.dp, height = 63.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF0B0714)),
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(KurumiBg),
             ) {
                 if (ep.stillUrl != null) {
                     AsyncImage(
