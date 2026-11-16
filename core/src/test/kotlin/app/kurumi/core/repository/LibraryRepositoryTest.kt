@@ -290,4 +290,35 @@ class LibraryRepositoryTest {
         assertEquals("ep-2", cwNextUp.first().playFileId)
         assertEquals(0f, cwNextUp.first().progress.fraction, 0.01f)
     }
+
+    @Test
+    fun `seasons of one show merge even when only one season folder carries the year`() = runTest {
+        val engine = MockEngine { request ->
+            val q = request.url.parameters["q"].orEmpty()
+            val body = when {
+                q.contains("name = 'Kurumi'") -> """{"files":[{"id":"kurumi-root","name":"Kurumi","mimeType":"application/vnd.google-apps.folder"}]}"""
+                q.startsWith("'kurumi-root' in parents") -> """{"files":[{"id":"sec-tv","name":"TV","mimeType":"application/vnd.google-apps.folder"}]}"""
+                q.startsWith("'sec-tv' in parents") -> """{"files":[
+                    {"id":"f1","name":"Ted (2024)","mimeType":"application/vnd.google-apps.folder"},
+                    {"id":"f2","name":"Ted S02","mimeType":"application/vnd.google-apps.folder"}
+                ]}"""
+                q.startsWith("'f1' in parents") -> """{"files":[{"id":"e1","name":"Ted - S01E01 - Just Say Yes.mkv","mimeType":"video/x-matroska"}]}"""
+                q.startsWith("'f2' in parents") -> """{"files":[{"id":"e2","name":"Ted.2x01.Talk.Dirty.To.Me.ENGLiSH.1080p.DLRip.AAC.x265-Pir8.mkv","mimeType":"video/x-matroska"}]}"""
+                else -> """{"files":[]}"""
+            }
+            respond(body, HttpStatusCode.OK, jsonHeaders)
+        }
+        val drive = DriveApi(
+            HttpClient(engine),
+            DriveCallExecutor(FakeTokenProvider(), RetryPolicy(jitterMs = 0), sleep = {}),
+        )
+        val repo = LibraryRepository(drive = drive, local = FakeLibraryLocalDataSource(), defaultRootFolderName = "Kurumi")
+
+        repo.scanAll()
+
+        val items = repo.observeLibrary().first()
+        assertEquals(1, items.size)
+        assertEquals(2, items.first().seasonCount)
+        assertEquals(2024, items.first().item.year)
+    }
 }

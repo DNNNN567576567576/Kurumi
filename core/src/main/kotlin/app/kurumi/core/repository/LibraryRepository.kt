@@ -596,7 +596,15 @@ class LibraryRepository(
         }
 
         // 2. Episodic shows grouped by normalized series key
-        val groupedByShow = episodicVideos.groupBy { it.parsed.seriesKey }
+        // A year-less video (e.g. "Ted.2x01..." in a season folder with no year) joins the sole
+        // year-tagged group of the same title; with several different years it stays separate.
+        val yearsByTitle = episodicVideos.mapNotNull { v -> v.parsed.year?.let { v.parsed.seriesKey.substringBefore(':') to it } }
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.distinct() }
+        val groupedByShow = episodicVideos.groupBy { v ->
+            val p = v.parsed
+            val soleYear = if (p.year == null) yearsByTitle[p.seriesKey]?.singleOrNull() else null
+            if (soleYear != null) "${p.seriesKey}:$soleYear" else p.seriesKey
+        }
         for ((seriesKey, showVideos) in groupedByShow) {
             val representative = showVideos.first().parsed
             val showYear = showVideos.firstNotNullOfOrNull { it.parsed.year }
