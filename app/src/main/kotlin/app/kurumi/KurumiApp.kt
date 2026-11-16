@@ -60,7 +60,7 @@ class KurumiApp : Application(), ImageLoaderFactory {
                     .maxSizeBytes(2L * 1024 * 1024 * 1024) // posters are small; effectively "as much as needed"
                     .build()
             }
-            .crossfade(true)
+            .crossfade(250)
             .build()
 }
 

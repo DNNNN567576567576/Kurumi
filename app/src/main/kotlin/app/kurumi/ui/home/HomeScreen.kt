@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,9 +23,28 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import app.kurumi.ui.theme.KurumiInactive
+import app.kurumi.ui.theme.ShimmerImage
+import app.kurumi.ui.theme.pressScale
+import app.kurumi.ui.theme.sharedPoster
+import app.kurumi.ui.theme.shimmer
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,8 +86,10 @@ import app.kurumi.ui.theme.KurumiBg
 import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.SectionTitle
 import app.kurumi.ui.theme.glass
-import coil.compose.AsyncImage
 import java.util.Locale
+
+private val HeaderHeight = 62.dp
+private val HeroHeight = 480.dp
 
 @Composable
 fun HomeScreen(
@@ -80,14 +100,48 @@ fun HomeScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val canScan = state.scanState == ScanState.Idle || state.scanState is ScanState.Error
+    val listState = rememberLazyListState()
+    val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 300 } }
+    val belowHeader = Modifier.statusBarsPadding().padding(top = HeaderHeight)
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
+    // Edge-to-edge: the hero draws behind the status bar; the header row floats over it.
+    Box(modifier = Modifier.fillMaxSize()) {
+        when {
+            !state.initialLoadComplete && state.allItems.isEmpty() -> HomeSkeleton()
+            state.allItems.isEmpty() && state.scanState is ScanState.Scanning -> {
+                val s = state.scanState as ScanState.Scanning
+                Box(belowHeader) {
+                    EmptyLibraryState(
+                        title = "Scanning ${s.sectionName}…",
+                        subtitle = "${s.foldersVisited} folders checked · ${s.videosFound} videos found",
+                        loading = true,
+                    )
+                }
+            }
+            state.allItems.isEmpty() -> {
+                Box(belowHeader) {
+                    EmptyLibraryState(
+                        title = "No media indexed yet",
+                        subtitle = "Add movies or shows to your cloud folder, then scan.",
+                        primaryAction = "Scan now" to vm::scanAll,
+                        secondaryAction = "Browse folders" to onOpenBrowser,
+                    )
+                }
+            }
+            else -> HomeContent(
+                state = state,
+                listState = listState,
+                onOpenDetails = onOpenDetails,
+                onPlay = onPlay,
+            )
+        }
+
+        Column(modifier = Modifier.align(Alignment.TopStart)) {
+            val headerBg by animateColorAsState(if (scrolled) KurumiBg else Color.Transparent, label = "headerBg")
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(headerBg)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -102,49 +156,22 @@ fun HomeScreen(
                     )
                 }
             }
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize(),
-        ) {
             ScanStatusBanner(
                 scanState = state.scanState,
                 onRetry = vm::scanAll,
             )
+        }
+    }
+}
 
-            when {
-                !state.initialLoadComplete && state.allItems.isEmpty() -> {
-                    EmptyLibraryState(
-                        title = "Preparing your library…",
-                        subtitle = "Connecting to your cloud and scanning for media.",
-                        loading = true,
-                    )
-                }
-                state.allItems.isEmpty() && state.scanState is ScanState.Scanning -> {
-                    val s = state.scanState as ScanState.Scanning
-                    EmptyLibraryState(
-                        title = "Scanning ${s.sectionName}…",
-                        subtitle = "${s.foldersVisited} folders checked · ${s.videosFound} videos found",
-                        loading = true,
-                    )
-                }
-                state.allItems.isEmpty() -> {
-                    EmptyLibraryState(
-                        title = "No media indexed yet",
-                        subtitle = "Add movies or shows to your cloud folder, then scan.",
-                        primaryAction = "Scan now" to vm::scanAll,
-                        secondaryAction = "Browse folders" to onOpenBrowser,
-                    )
-                }
-                else -> {
-                    HomeContent(
-                        state = state,
-                        onOpenDetails = onOpenDetails,
-                        onPlay = onPlay,
-                    )
-                }
+@Composable
+private fun HomeSkeleton() {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(HeroHeight).shimmer())
+        Spacer(Modifier.height(24.dp))
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            repeat(3) {
+                Box(Modifier.width(130.dp).height(194.dp).clip(RoundedCornerShape(10.dp)).shimmer())
             }
         }
     }
@@ -153,24 +180,26 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     state: LibraryUiState,
+    listState: LazyListState,
     onOpenDetails: (itemId: String) -> Unit,
     onPlay: (fileId: String, title: String) -> Unit,
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(top = 4.dp, bottom = 32.dp),
+        state = listState,
+        contentPadding = PaddingValues(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(26.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        state.heroItem?.let { hero ->
-            item(key = "hero_${hero.item.id}") {
-                HeroBanner(
-                    entry = hero,
-                    onPlay = {
-                        val detailsState = DetailsUiState(entry = hero, progressByFileId = state.progressByFileId)
-                        val target = detailsState.primaryPlayTarget ?: return@HeroBanner
-                        onPlay(target.driveFileId, target.displayTitle)
+        val featured = state.featuredItems
+        if (featured.isNotEmpty()) {
+            item(key = "hero") {
+                HeroPager(
+                    items = featured,
+                    onPlay = { entry ->
+                        val detailsState = DetailsUiState(entry = entry, progressByFileId = state.progressByFileId)
+                        detailsState.primaryPlayTarget?.let { onPlay(it.driveFileId, it.displayTitle) }
                     },
-                    onDetails = { onOpenDetails(hero.item.id) },
+                    onDetails = { onOpenDetails(it.item.id) },
                 )
             }
         }
@@ -189,6 +218,8 @@ private fun HomeContent(
             PosterRowSection(
                 row = row,
                 state = state,
+                // same item can sit in several rows; shared-element keys must be unique on screen
+                shared = row.id == "recent",
                 onOpenDetails = onOpenDetails,
             )
         }
@@ -196,52 +227,106 @@ private fun HomeContent(
 }
 
 @Composable
-private fun HeroBanner(
+private fun HeroPager(
+    items: List<MediaItemWithSeasons>,
+    onPlay: (MediaItemWithSeasons) -> Unit,
+    onDetails: (MediaItemWithSeasons) -> Unit,
+) {
+    val pagerState = rememberPagerState { items.size }
+    val dragged by pagerState.interactionSource.collectIsDraggedAsState()
+    // settledPage (not currentPage) so the auto-scroll itself does not cancel this effect mid-animation
+    LaunchedEffect(pagerState.settledPage, dragged, items.size) {
+        if (dragged || items.size < 2) return@LaunchedEffect
+        delay(6_000)
+        pagerState.animateScrollToPage((pagerState.settledPage + 1) % items.size)
+    }
+
+    Box(modifier = Modifier.fillMaxWidth().height(HeroHeight)) {
+        HorizontalPager(state = pagerState, key = { items[it].item.id }, modifier = Modifier.fillMaxSize()) { page ->
+            val entry = items[page]
+            HeroPage(
+                entry = entry,
+                pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction,
+                onPlay = { onPlay(entry) },
+                onDetails = { onDetails(entry) },
+            )
+        }
+        if (items.size > 1) {
+            Row(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(items.size) { i ->
+                    val active = pagerState.currentPage == i
+                    val w by animateDpAsState(if (active) 16.dp else 6.dp, label = "dotW")
+                    Box(
+                        Modifier
+                            .width(w)
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(if (active) KurumiRed else KurumiInactive.copy(alpha = 0.6f)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroPage(
     entry: MediaItemWithSeasons,
+    pageOffset: Float,
     onPlay: () -> Unit,
     onDetails: () -> Unit,
 ) {
     val item = entry.item
     val imageUrl = item.backdropUrl ?: item.posterUrl
-    val shape = RoundedCornerShape(12.dp)
 
     Box(
         modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .height(340.dp)
-            .clip(shape)
-            .background(KurumiPanelSolid)
-            .border(1.dp, KurumiEdge, shape)
-            .clickable(onClick = onDetails),
+            .fillMaxSize()
+            .clipToBounds()
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDetails),
     ) {
         if (imageUrl != null) {
-            AsyncImage(
+            ShimmerImage(
                 model = imageUrl,
                 contentDescription = item.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    // scaled up so the parallax shift never exposes an edge
+                    .graphicsLayer {
+                        translationX = pageOffset * 40.dp.toPx()
+                        scaleX = 1.2f
+                        scaleY = 1.2f
+                    },
             )
         }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                // scrim only behind the text so the artwork stays clear at the top
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.3f to KurumiBg.copy(alpha = 0.45f),
-                        0.6f to KurumiBg.copy(alpha = 0.85f),
-                        1f to KurumiBg.copy(alpha = 0.97f),
+                        0.5f to KurumiBg.copy(alpha = 0.5f),
+                        1f to KurumiBg,
                     ),
                 ),
+        )
+        // keeps the status bar and header row readable over bright artwork
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(Brush.verticalGradient(listOf(KurumiBg.copy(alpha = 0.6f), Color.Transparent))),
         )
 
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(20.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
@@ -371,16 +456,18 @@ private fun ContinueWatchingCard(
         left,
     ).joinToString(" · ").ifBlank { entry.item.year?.toString().orEmpty() }
 
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
+            .pressScale(source)
             .width(250.dp)
             .height(150.dp)
             .clip(shape)
             .background(KurumiSurface)
-            .combinedClickable(onClick = onPlay, onLongClick = onOpenDetails),
+            .combinedClickable(interactionSource = source, indication = LocalIndication.current, onClick = onPlay, onLongClick = onOpenDetails),
     ) {
         if (thumbUrl != null) {
-            AsyncImage(
+            ShimmerImage(
                 model = thumbUrl,
                 contentDescription = entry.item.title,
                 contentScale = ContentScale.Crop,
@@ -425,6 +512,7 @@ private fun ContinueWatchingCard(
 private fun PosterRowSection(
     row: HomeRow,
     state: LibraryUiState,
+    shared: Boolean,
     onOpenDetails: (itemId: String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -439,6 +527,7 @@ private fun PosterRowSection(
                 PosterCard(
                     entry = entry,
                     progressFraction = prog,
+                    sharedElement = shared,
                     onClick = { onOpenDetails(entry.item.id) },
                 )
             }
@@ -451,25 +540,29 @@ fun PosterCard(
     entry: MediaItemWithSeasons,
     progressFraction: Float = 0f,
     modifier: Modifier = Modifier,
+    sharedElement: Boolean = true,
     onClick: () -> Unit,
 ) {
     val item = entry.item
     val shape = RoundedCornerShape(10.dp)
+    val source = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .width(130.dp)
-            .clickable(onClick = onClick),
+            .pressScale(source)
+            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(194.dp)
+                .then(if (sharedElement) Modifier.sharedPoster(item.id) else Modifier)
                 .clip(shape)
                 .background(KurumiSurface)
                 .border(1.dp, KurumiEdge, shape),
         ) {
             if (item.posterUrl != null) {
-                AsyncImage(
+                ShimmerImage(
                     model = item.posterUrl,
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,

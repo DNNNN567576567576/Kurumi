@@ -75,6 +75,7 @@ import app.kurumi.ui.library.MetaBadgesRow
 import app.kurumi.ui.library.PosterThumbnail
 import app.kurumi.ui.library.SmallBadge
 import app.kurumi.ui.library.formatSize
+import app.kurumi.ui.theme.sharedPoster
 import app.kurumi.ui.theme.GlassBadge
 import app.kurumi.ui.theme.GlassCircle
 import app.kurumi.ui.theme.GlassPill
@@ -164,6 +165,7 @@ fun DetailsScreen(
                                 isSeries = item.isSeries,
                                 modifier = Modifier
                                     .size(width = 112.dp, height = 168.dp)
+                                    .sharedPoster(item.id)
                                     .clip(RoundedCornerShape(10.dp))
                                     .border(1.dp, KurumiEdgeSoft, RoundedCornerShape(10.dp)),
                             )

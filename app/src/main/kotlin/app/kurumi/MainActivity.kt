@@ -9,6 +9,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.runtime.CompositionLocalProvider
+import app.kurumi.ui.theme.LocalNavAnimatedVisibilityScope
+import app.kurumi.ui.theme.LocalSharedTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -123,6 +128,7 @@ private fun popEnterFor(from: String?, to: String?): EnterTransition =
 private fun popExitFor(from: String?, to: String?): ExitTransition =
     if (isTop(from) && isTop(to)) fadeOut(tween(120)) else slideOutHorizontally(tween(280)) { it / 4 } + fadeOut(tween(200))
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun KurumiNavHost(
     onSignOut: () -> Unit,
@@ -157,6 +163,8 @@ private fun KurumiNavHost(
                     .fillMaxSize()
                     .padding(bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else 0.dp),
             ) {
+                SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                 NavHost(
                     navController = nav,
                     startDestination = TopDestination.HOME.route,
@@ -166,6 +174,7 @@ private fun KurumiNavHost(
                     popExitTransition = { popExitFor(initialState.destination.route, targetState.destination.route) },
                 ) {
                     composable(TopDestination.HOME.route) {
+                        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
                         HomeScreen(
                             vm = libraryVm,
                             onOpenDetails = { itemId -> nav.navigate("details/${Uri.encode(itemId)}") },
@@ -174,12 +183,15 @@ private fun KurumiNavHost(
                             },
                             onOpenBrowser = { nav.navigate(TopDestination.BROWSER.route) },
                         )
+                        }
                     }
                     composable(TopDestination.LIBRARY.route) {
+                        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
                         LibraryGridScreen(
                             vm = libraryVm,
                             onOpenDetails = { itemId -> nav.navigate("details/${Uri.encode(itemId)}") },
                         )
+                        }
                     }
                     composable(TopDestination.BROWSER.route) {
                         BrowserScreen(
@@ -199,6 +211,7 @@ private fun KurumiNavHost(
                         "details/{itemId}",
                         arguments = listOf(navArgument("itemId") { type = NavType.StringType }),
                     ) { entry ->
+                        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
                         DetailsScreen(
                             itemId = entry.arguments?.getString("itemId").orEmpty(),
                             onPlay = { fileId, title ->
@@ -206,6 +219,7 @@ private fun KurumiNavHost(
                             },
                             onBack = { nav.popBackStack() },
                         )
+                        }
                     }
                     composable(
                         "player/{fileId}?title={title}",
@@ -220,6 +234,8 @@ private fun KurumiNavHost(
                             onBack = { nav.popBackStack() },
                         )
                     }
+                }
+                }
                 }
             }
         }

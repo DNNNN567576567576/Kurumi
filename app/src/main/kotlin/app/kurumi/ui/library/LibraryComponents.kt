@@ -85,7 +85,7 @@ import app.kurumi.core.ui.FixMatchUiState
 import app.kurumi.core.ui.LibraryUiState
 import app.kurumi.core.ui.LibraryViewModel
 import app.kurumi.ui.KurumiWordmark
-import coil.compose.AsyncImage
+import app.kurumi.ui.theme.ShimmerImage
 import org.koin.androidx.compose.koinViewModel
 import java.util.Locale
 
@@ -205,7 +205,7 @@ fun PosterThumbnail(
         contentAlignment = Alignment.Center,
     ) {
         if (posterUrl != null) {
-            AsyncImage(
+            ShimmerImage(
                 model = posterUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,

@@ -14,7 +14,7 @@ import kotlinx.serialization.encoding.Encoder
 @Serializable(with = MediaTypeSerializer::class)
 enum class MediaType(val displayName: String, val isVideo: Boolean, val defaultEpisodic: Boolean) {
     MOVIE("Movies", isVideo = true, defaultEpisodic = false),
-    TV_SHOW("TV Shows", isVideo = true, defaultEpisodic = true),
+    TV_SHOW("TV shows", isVideo = true, defaultEpisodic = true),
     // Future: MANGA("Manga", isVideo = false, defaultEpisodic = true), BOOK("Books", isVideo = false, defaultEpisodic = false)
     ;
 

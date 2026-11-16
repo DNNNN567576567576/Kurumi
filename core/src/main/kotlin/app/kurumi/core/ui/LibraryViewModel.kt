@@ -89,6 +89,15 @@ data class LibraryUiState(
             )
             .firstOrNull()
 
+    /** Up to 5 hero carousel items: [heroItem] first, then continue-watching, then recently added (backdrops only). */
+    val featuredItems: List<MediaItemWithSeasons>
+        get() {
+            val hero = heroItem ?: return emptyList()
+            val byId = allItems.associateBy { it.item.id }
+            val others = continueWatching.mapNotNull { byId[it.item.id] } + allItems.sortedByDescending { it.item.addedAt }
+            return (listOf(hero) + others.filter { it.item.backdropUrl != null }).distinctBy { it.item.id }.take(5)
+        }
+
     /** Categorized rows for the Netflix-style Home screen. */
     val homeRows: List<HomeRow>
         get() {
