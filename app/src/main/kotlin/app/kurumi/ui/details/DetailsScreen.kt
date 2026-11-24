@@ -245,6 +245,8 @@ fun DetailsScreen(
                             }
                         }
 
+                        app.kurumi.ui.library.TitleListActions(item)
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),

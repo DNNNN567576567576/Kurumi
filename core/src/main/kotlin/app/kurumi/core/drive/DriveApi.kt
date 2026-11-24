@@ -20,6 +20,7 @@ data class DriveChangesBatch(
     val newStartPageToken: String,
     val changedFileIds: Set<String>,
     val removedFileIds: Set<String>,
+    val parentsByFile: Map<String, Set<String>> = emptyMap(),
 ) {
     val hasChanges: Boolean get() = changedFileIds.isNotEmpty() || removedFileIds.isNotEmpty()
 }
@@ -109,6 +110,7 @@ class DriveApi(
 
     /** Polls all Drive changes since [startPageToken]. */
     suspend fun listChanges(startPageToken: String): DriveChangesBatch {
+        val parents = mutableMapOf<String, MutableSet<String>>()
         val changed = mutableSetOf<String>()
         val removed = mutableSetOf<String>()
         var pageToken: String? = startPageToken
@@ -122,7 +124,7 @@ class DriveApi(
                     parameter("pageSize", 1000)
                     parameter("includeItemsFromAllDrives", true)
                     parameter("supportsAllDrives", true)
-                    parameter("fields", "nextPageToken,newStartPageToken,changes(fileId,removed,file($FILE_FIELDS,trashed))")
+                    parameter("fields", "nextPageToken,newStartPageToken,changes(fileId,removed,file($FILE_FIELDS,parents,trashed))")
                 }
             }
             for (change in page.changes) {
@@ -131,6 +133,7 @@ class DriveApi(
                     removed += id
                 } else {
                     changed += id
+                    parents.getOrPut(id) { mutableSetOf() }.addAll(change.file?.parents.orEmpty())
                 }
             }
             if (page.newStartPageToken != null) {
@@ -143,6 +146,7 @@ class DriveApi(
             newStartPageToken = newStartToken,
             changedFileIds = changed,
             removedFileIds = removed,
+            parentsByFile = parents,
         )
     }
 

@@ -44,26 +44,12 @@ import app.kurumi.ui.theme.KurumiTextDim
 
 @Composable
 fun KurumiWordmark(size: Int = 28) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Image(
-            painter = painterResource(R.drawable.kurumi_icon_avatar),
-            contentDescription = "Kurumi",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size((size * 1.4f).dp)
-                .clip(RoundedCornerShape(10.dp))
-                .border(1.dp, KurumiEdge, RoundedCornerShape(10.dp)),
-        )
-        Text(
-            text = "Kurumi",
-            fontWeight = FontWeight.SemiBold,
-            fontSize = (size * 1.1f).sp,
-            color = KurumiText,
-        )
-    }
+    Text(
+        text = "Kurumi",
+        fontWeight = FontWeight.SemiBold,
+        fontSize = (size * 1.1f).sp,
+        color = KurumiText,
+    )
 }
 
 @Composable
@@ -87,12 +73,6 @@ fun SplashScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Image(
-                painter = painterResource(R.drawable.kurumi_hero_mascot),
-                contentDescription = "Kurumi",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.height(120.dp),
-            )
             TitleText("Kurumi", 40)
             Text(
                 text = "Your movies and shows, from Google Drive",
@@ -125,12 +105,6 @@ fun SignInScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Image(
-                painter = painterResource(R.drawable.kurumi_hero_mascot),
-                contentDescription = "Kurumi",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.height(140.dp),
-            )
             TitleText("Kurumi", 44)
             Text(
                 "Your movies, shows and anime, streamed straight from your cloud storage.",

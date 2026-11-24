@@ -252,7 +252,6 @@ class LibraryViewModel(
                 repository.scanAll()
             } else {
                 repository.syncIncremental()
-                repository.enrichUnmatched()
             }
         }
     }

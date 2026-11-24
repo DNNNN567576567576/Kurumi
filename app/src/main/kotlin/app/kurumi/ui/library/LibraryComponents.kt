@@ -488,17 +488,6 @@ fun EmptyLibraryState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Image(
-                painter = painterResource(
-                    if (loading) R.drawable.kurumi_sitting_art else R.drawable.kurumi_expr_sleep,
-                ),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .border(1.dp, KurumiEdge, RoundedCornerShape(10.dp)),
-            )
             if (loading) {
                 CircularProgressIndicator(color = KurumiRed, trackColor = KurumiEdge, strokeWidth = 2.dp)
             }

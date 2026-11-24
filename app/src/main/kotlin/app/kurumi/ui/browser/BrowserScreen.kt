@@ -144,20 +144,12 @@ fun BrowserScreen(
                         .padding(horizontal = 20.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (section != null) {
-                        Image(
-                            painter = painterResource(R.drawable.kurumi_expr_wink),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    } else {
-                        PixelIcon(
-                            painter = painterResource(R.drawable.px_folder),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                            tint = KurumiOnAccent,
-                        )
-                    }
+                    PixelIcon(
+                        painter = painterResource(if (section != null) R.drawable.px_check else R.drawable.px_folder),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = if (section != null) KurumiText else KurumiOnAccent,
+                    )
                     Spacer(Modifier.width(10.dp))
                     Text(
                         if (section != null) {

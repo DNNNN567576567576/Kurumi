@@ -115,16 +115,6 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Image(
-                                painter = painterResource(R.drawable.kurumi_expr_happy),
-                                contentDescription = "Kurumi",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .border(1.dp, KurumiEdge, RoundedCornerShape(10.dp)),
-                            )
-                            Spacer(Modifier.width(14.dp))
                             Column {
                                 Text(
                                     "Connected (read-only)",

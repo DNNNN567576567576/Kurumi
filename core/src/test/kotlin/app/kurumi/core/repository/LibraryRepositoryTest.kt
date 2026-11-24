@@ -148,6 +148,38 @@ class LibraryRepositoryTest {
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 
     @Test
+    fun `upgrade indexes unchanged sections then an episode change only crawls TV`() = runTest {
+        val crawled = mutableListOf<String>()
+        var added = false
+        val engine = MockEngine { request ->
+            val query = request.url.parameters["q"].orEmpty()
+            val body = if (request.url.encodedPath.endsWith("/changes")) {
+                if (added) """{"newStartPageToken":"next","changes":[{"fileId":"episode","file":{"id":"episode","name":"Bear.S01E01.mkv","mimeType":"video/mp4","parents":["tv"]}}]}"""
+                else """{"newStartPageToken":"ready","changes":[]}"""
+            } else {
+                crawled += query.substringAfter("'").substringBefore("'")
+                if (added && "'tv'" in query) """{"files":[{"id":"episode","name":"Bear.S01E01.mkv","mimeType":"video/mp4"}]}"""
+                else """{"files":[]}"""
+            }
+            respond(body, HttpStatusCode.OK, jsonHeaders)
+        }
+        val local = FakeLibraryLocalDataSource()
+        local.upsertSection(LibrarySection("movies", "Movies", MediaType.MOVIE, 1, "start"))
+        local.upsertSection(LibrarySection("tv", "TV", MediaType.TV_SHOW, 1, "start"))
+        val drive = DriveApi(HttpClient(engine), DriveCallExecutor(FakeTokenProvider(), RetryPolicy(jitterMs = 0), sleep = {}))
+        val repo = LibraryRepository(drive, local)
+        repo.syncIncremental()
+        assertEquals(setOf("movies", "tv"), crawled.toSet())
+        crawled.clear()
+        repo.syncIncremental()
+        assertTrue(crawled.isEmpty())
+        added = true
+        repo.syncIncremental()
+        assertEquals(listOf("tv"), crawled)
+        assertEquals("episode", repo.observeLibrary().first().single().allEpisodes.single().driveFileId)
+    }
+
+    @Test
     fun `scanAll auto-discovers Kurumi sections, crawls nested folders, groups seasons, and pairs subtitles`() = runTest {
         val engine = MockEngine { request ->
             val q = request.url.parameters["q"].orEmpty()

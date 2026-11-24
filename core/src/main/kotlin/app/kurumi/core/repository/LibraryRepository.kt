@@ -53,6 +53,7 @@ class LibraryRepository(
     private val metadata: MetadataService? = null,
     private val defaultRootFolderName: String = "Kurumi",
     private val clock: () -> Long = System::currentTimeMillis,
+    private val scanHints: ScanHints = ScanHints(),
 ) {
     private val scanMutex = Mutex()
     private val _scanState = MutableStateFlow<ScanState>(ScanState.Idle)
@@ -183,12 +184,22 @@ class LibraryRepository(
                 val token = sections.firstNotNullOfOrNull { it.changesStartPageToken }
                 val allScannedOnce = sections.all { it.lastScannedAt != null && it.changesStartPageToken != null }
 
-                if (allScannedOnce && token != null) {
-                    val changes = runCatching { drive.listChanges(token) }.getOrNull()
-                    if (changes != null && !changes.hasChanges) {
-                        val now = clock()
-                        for (sec in sections) {
-                            local.updateSectionChangesToken(sec.folderId, changes.newStartPageToken, now)
+                if (allScannedOnce && token != null && sections.all { it.changesStartPageToken == token }) {
+                    val changes = try {
+                        drive.listChanges(token)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (changes != null) {
+                        for (section in sections) {
+                            val affected = scanHints.affected(section, changes)
+                            if (affected) {
+                                scanSectionInternal(section, allSectionIds - section.folderId, changes.newStartPageToken)
+                            } else if (token != changes.newStartPageToken) {
+                                local.updateSectionChangesToken(section.folderId, changes.newStartPageToken, requireNotNull(section.lastScannedAt))
+                            }
                         }
                         enrichUnmatchedInternal()
                         _scanState.value = ScanState.Idle
@@ -295,6 +306,13 @@ class LibraryRepository(
         val allEpisodes = entry.seasons.flatMap { it.episodes }
         val updatedEpisodes = svc.enrichEpisodes(fullCandidate, allEpisodes)
         local.updateItemAndEpisodes(updatedItem, updatedEpisodes)
+    }
+
+    /** Applies the metadata already fetched for a selected catalog title. */
+    suspend fun applyCatalogMatch(itemId: String, candidate: MetadataCandidate) = scanMutex.withLock {
+        val entry = requireNotNull(local.getItemWithSeasons(itemId))
+        val updated = requireNotNull(metadata).applyCandidateToItem(entry.item, candidate, lockMatch = true)
+        local.updateItemAndEpisodes(updated, entry.allEpisodes)
     }
 
     /** Clears metadata on [itemId] back to its parsed filename and locks it as unmatched. */
@@ -472,7 +490,9 @@ class LibraryRepository(
 
     private suspend fun enrichUnmatchedInternal() {
         val svc = metadata ?: return
-        val unmatched = local.getUnmatchedItems()
+        val now = clock()
+        val misses = scanHints.recentMisses(now).toMutableMap()
+        val unmatched = local.getUnmatchedItems().filter { it.item.id !in misses }
         if (unmatched.isEmpty()) return
 
         for ((index, entry) in unmatched.withIndex()) {
@@ -482,13 +502,22 @@ class LibraryRepository(
                 total = unmatched.size,
             )
             runCatching {
-                val best = svc.findBestMatch(entry.item) ?: return@runCatching
+                val best = svc.findBestMatch(entry.item)
+                if (best == null) {
+                    misses[entry.item.id] = now
+                    return@runCatching
+                }
                 val updatedItem = svc.applyCandidateToItem(entry.item, best, lockMatch = false)
                 val allEpisodes = entry.seasons.flatMap { it.episodes }
                 val updatedEpisodes = svc.enrichEpisodes(best, allEpisodes)
                 local.updateItemAndEpisodes(updatedItem, updatedEpisodes)
+                if (updatedItem.posterUrl == null) misses[entry.item.id] = now
+            }.onFailure {
+                if (it is CancellationException) throw it
+                misses[entry.item.id] = now
             }
         }
+        scanHints.saveMisses(misses)
     }
 
     private suspend fun scanSectionInternal(
@@ -499,6 +528,7 @@ class LibraryRepository(
         var foldersVisited = 0
         var videosFound = 0
         val visitedFolderIds = mutableSetOf<String>()
+        val memberIds = mutableSetOf(section.folderId)
         val discoveredVideos = mutableListOf<DiscoveredVideo>()
 
         suspend fun crawl(folderId: String, relativePath: List<String>) {
@@ -514,6 +544,8 @@ class LibraryRepository(
             val subtitlesInFolder = children.filter { it.isSubtitle }
 
             for (child in children) {
+                memberIds += child.id
+                child.viaShortcutId?.let(memberIds::add)
                 when {
                     child.isFolder -> {
                         if (child.id !in skipSubfolderIds) {
@@ -554,6 +586,17 @@ class LibraryRepository(
             scannedAt = now,
             changesStartPageToken = changesStartPageToken,
         )
+        if (metadata != null && section.lastScannedAt != null && !scanHints.hasCurrentMembership(section)) {
+            // Match from the scanned filenames, never the year supplied by an earlier provider.
+            for (raw in items) {
+                val entry = local.getItemWithSeasons(raw.id) ?: continue
+                if (entry.item.matchLocked || entry.item.posterUrl == null) continue
+                val match = metadata.findExactImdb(raw) ?: continue
+                val updated = metadata.applyCandidateToItem(entry.item, match, lockMatch = false)
+                local.updateItemAndEpisodes(updated, entry.allEpisodes)
+            }
+        }
+        scanHints.record(section.folderId, now, memberIds)
     }
 
     private data class DiscoveredVideo(

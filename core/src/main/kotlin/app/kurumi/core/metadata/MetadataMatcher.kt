@@ -17,6 +17,17 @@ object MetadataMatcher {
     private val WHITESPACE = Regex("\\s+")
     private val STOP_ARTICLES = setOf("the", "a", "an")
 
+    /** Resolves a single exact catalog identity, leaving remakes and near matches for the picker. */
+    fun exactImdbMatch(title: String, year: Int?, series: Boolean?, candidates: List<MetadataCandidate>): MetadataCandidate? {
+        fun key(value: String) = value.lowercase().filter { it.isLetterOrDigit() }
+        val wanted = key(title)
+        if (wanted.isEmpty()) return null
+        return candidates.distinctBy { it.externalId }.singleOrNull {
+            it.provider == MetadataProvider.IMDB && key(it.title) == wanted &&
+                (year == null || it.year == year) && (series == null || it.isSeries == series)
+        }
+    }
+
     /** Picks the highest-scoring candidate above [minScore], or `null` if none is close enough. */
     fun pickBest(
         queryTitle: String,

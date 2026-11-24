@@ -151,7 +151,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 KurumiWordmark(26)
-                GlassCircle(size = 40.dp, onClick = { if (canScan) vm.scanAll() }) {
+                GlassCircle(size = 40.dp, onClick = { if (canScan) vm.syncIncremental() }) {
                     PixelIcon(
                         painter = painterResource(R.drawable.px_reload),
                         contentDescription = "Scan library",
@@ -161,7 +161,7 @@ fun HomeScreen(
             }
             ScanStatusBanner(
                 scanState = state.scanState,
-                onRetry = vm::scanAll,
+                onRetry = vm::syncIncremental,
             )
         }
     }

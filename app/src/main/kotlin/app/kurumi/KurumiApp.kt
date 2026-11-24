@@ -66,6 +66,7 @@ class KurumiApp : Application(), ImageLoaderFactory {
 
 val appModule = module {
     single { GoogleDriveAuth(androidContext()) } bind TokenProvider::class
+    single { app.kurumi.data.TitleLists(androidContext()) }
     single { HttpClient(OkHttp) }
     single { DriveCallExecutor(get()) }
     single { DriveApi(get(), get()) }
@@ -98,7 +99,8 @@ val appModule = module {
     }
     single { get<KurumiDatabase>().libraryDao() }
     single<LibraryLocalDataSource> { RoomLibraryLocalDataSource(get()) }
-    single { LibraryRepository(get(), get(), get(), BuildConfig.DRIVE_ROOT_FOLDER) }
+    single { LibraryRepository(get(), get(), get(), BuildConfig.DRIVE_ROOT_FOLDER,
+        scanHints = app.kurumi.core.repository.ScanHints(androidContext().cacheDir.resolve("drive-index"))) }
 
     single {
         // Streaming uses a shorter backoff so the player doesn't hang for long.

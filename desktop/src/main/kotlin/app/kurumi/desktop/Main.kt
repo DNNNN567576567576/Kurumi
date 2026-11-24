@@ -133,6 +133,7 @@ fun main() = application {
             local = localStore,
             metadata = metadataService,
             defaultRootFolderName = localStore.rootFolderName,
+            scanHints = app.kurumi.core.repository.ScanHints(java.io.File(System.getProperty("user.home"), ".kurumi/drive-index")),
         )
     }
     val streamProxy = remember { LocalDriveStreamProxy(tokenProvider) }

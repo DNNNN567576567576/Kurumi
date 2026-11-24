@@ -109,11 +109,12 @@ private enum class TopDestination(
     val route: String,
     val label: String,
     val icon: Int,
+    val selectedIcon: Int,
 ) {
-    HOME("home", "Home", R.drawable.px_home),
-    LIBRARY("library", "Library", R.drawable.px_library),
-    BROWSER("browser", "Folders", R.drawable.px_folder),
-    SETTINGS("settings", "Settings", R.drawable.px_settings_cog),
+    HOME("home", "Home", R.drawable.px_home, R.drawable.px_home_selected),
+    LIBRARY("library", "Library", R.drawable.px_library, R.drawable.px_library_selected),
+    BROWSER("browser", "Folders", R.drawable.px_folder, R.drawable.px_folder_selected),
+    SETTINGS("settings", "Settings", R.drawable.px_settings_cog, R.drawable.px_settings_cog_selected),
 }
 
 private val topRoutes = TopDestination.entries.map { it.route }.toSet()
@@ -262,7 +263,7 @@ private fun GlassNavBar(currentRoute: String?, modifier: Modifier = Modifier, on
     ) {
         TopDestination.entries.forEach { dest ->
             val selected = currentRoute == dest.route
-            val tint = if (selected) Color.White else KurumiInactive
+            val tint = if (selected) MaterialTheme.colorScheme.primary else KurumiInactive
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -279,7 +280,7 @@ private fun GlassNavBar(currentRoute: String?, modifier: Modifier = Modifier, on
                         .padding(horizontal = 14.dp, vertical = 4.dp),
                 ) {
                     PixelIcon(
-                        painter = painterResource(dest.icon),
+                        painter = painterResource(if (selected) dest.selectedIcon else dest.icon),
                         contentDescription = dest.label,
                         modifier = Modifier.size(24.dp),
                         tint = tint,

@@ -57,11 +57,28 @@ class MetadataService(
         return MetadataMatcher.rank(cleanQuery, year, rawCandidates.distinctBy { it.externalId })
     }
 
+    suspend fun findExactImdb(item: MediaItem): MetadataCandidate? {
+        val match = MetadataMatcher.exactImdbMatch(item.parsedTitle, item.year, item.isSeries,
+            fallback.searchImdb(item.parsedTitle)) ?: return null
+        val details = fallback.catalogDetails(if (item.isSeries) "series" else "movie", match.externalId.removePrefix("imdb:"))
+            ?: return null
+        return match.copy(
+            posterUrl = details.poster ?: match.posterUrl,
+            backdropUrl = details.background ?: match.backdropUrl,
+            rating = details.imdbRating?.toDoubleOrNull(),
+            overview = details.description,
+            genres = details.genres.orEmpty(),
+            cast = details.cast?.map { app.kurumi.core.model.CastMember(it) }.orEmpty().ifEmpty { match.cast },
+            runtimeMinutes = details.runtime?.substringBefore(" ")?.toIntOrNull(),
+        )
+    }
+
     /**
      * Finds and enriches the best metadata candidate for [item] using fuzzy title + year logic.
      * Returns `null` if no candidate passes the confidence threshold.
      */
     suspend fun findBestMatch(item: MediaItem): MetadataCandidate? {
+        findExactImdb(item)?.let { return enrichFullDetails(it) }
         val candidates = searchCandidates(
             query = item.parsedTitle,
             year = item.year,

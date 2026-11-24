@@ -63,6 +63,12 @@ fun LibraryGridScreen(
     vm: LibraryViewModel,
     onOpenDetails: (itemId: String) -> Unit,
 ) {
+    var collectionsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (collectionsOpen) {
+        androidx.activity.compose.BackHandler { collectionsOpen = false }
+        CollectionsScreen(onBack = { collectionsOpen = false })
+        return
+    }
     val state by vm.state.collectAsStateWithLifecycle()
     var showSortMenu by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(state.searchQuery.isNotEmpty()) }
@@ -179,10 +185,10 @@ fun LibraryGridScreen(
                                 }
                             }
                         }
-                        GlassCircle(size = 40.dp, onClick = { if (canScan) vm.scanAll() }) {
+                        GlassCircle(size = 40.dp, onClick = { if (canScan) vm.syncIncremental() }) {
                             PixelIcon(
                                 painter = painterResource(R.drawable.px_reload),
-                                contentDescription = "Re-scan library",
+                                contentDescription = "Refresh library",
                                 modifier = Modifier.size(22.dp),
                             )
                         }
@@ -195,6 +201,9 @@ fun LibraryGridScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                item(key = "collections") {
+                    KurumiChip(label = "My lists", selected = false, onClick = { collectionsOpen = true })
+                }
                 item(key = "type_all") {
                     KurumiChip(
                         label = "All",
@@ -216,7 +225,7 @@ fun LibraryGridScreen(
 
             ScanStatusBanner(
                 scanState = state.scanState,
-                onRetry = vm::scanAll,
+                onRetry = vm::syncIncremental,
             )
 
             if (state.items.isEmpty()) {

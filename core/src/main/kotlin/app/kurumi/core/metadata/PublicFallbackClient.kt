@@ -31,7 +31,22 @@ class PublicFallbackClient(engineClient: HttpClient) {
         }
     }
 
-    suspend fun searchMovies(query: String): List<MetadataCandidate> {
+    suspend fun catalogDetails(type: String, id: String): CatalogDetails? {
+        require(type == "series" || type == "movie")
+        if (!id.matches(Regex("tt[0-9]+"))) return null
+        return try {
+            val response = client.get("https://v3-cinemeta.strem.io/meta/$type/$id.json")
+            if (!response.status.isSuccess()) null else response.body<CatalogEnvelope>().meta.takeIf { it.id == id }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun searchMovies(query: String): List<MetadataCandidate> = searchImdb(query, includeSeries = false)
+
+    suspend fun searchImdb(query: String, includeSeries: Boolean = true): List<MetadataCandidate> {
         val clean = query.trim()
         if (clean.isEmpty()) return emptyList()
         val encoded = clean.encodeURLPathPart()
@@ -45,7 +60,8 @@ class PublicFallbackClient(engineClient: HttpClient) {
         val dto = runCatching { resp.body<ImdbSuggestResponseDto>() }.getOrNull() ?: return emptyList()
 
         return dto.items
-            .filter { it.qid == null || it.qid in MOVIE_QIDS }
+            .filter { it.id?.matches(Regex("tt[0-9]+")) == true }
+            .filter { it.qid == null || it.qid in MOVIE_QIDS || (includeSeries && it.qid in SERIES_QIDS) }
             .mapNotNull { item ->
                 val id = item.id ?: return@mapNotNull null
                 val title = item.title ?: return@mapNotNull null
@@ -62,7 +78,7 @@ class PublicFallbackClient(engineClient: HttpClient) {
                 MetadataCandidate(
                     provider = MetadataProvider.IMDB,
                     externalId = "imdb:$id",
-                    isSeries = false,
+                    isSeries = item.qid in SERIES_QIDS,
                     title = title,
                     year = item.year,
                     posterUrl = poster,
@@ -181,6 +197,7 @@ class PublicFallbackClient(engineClient: HttpClient) {
     }
 
     companion object {
+        private val SERIES_QIDS = setOf("tvSeries", "tvMiniSeries")
         private val MOVIE_QIDS = setOf("movie", "tvMovie", "short", "video", "tvSpecial")
         private val WIKI_GENRE_KEYWORDS = listOf(
             "action" to "Action",
