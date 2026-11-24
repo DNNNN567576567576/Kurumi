@@ -457,6 +457,14 @@ class LibraryRepository(
         )
     }
 
+    /**
+     * Hides an entry from Continue Watching without touching watched marks: rewrites only that
+     * file's progress as position 0 / not completed, newest, which the row computation skips.
+     */
+    suspend fun removeFromContinueWatching(entry: ContinueWatchingEntry) {
+        local.upsertWatchProgress(entry.progress.copy(positionMs = 0L, completed = false, updatedAt = clock()))
+    }
+
     /** Marks a movie or an entire series (or single episode) watched or unwatched. */
     suspend fun setItemWatched(itemId: String, watched: Boolean) {
         if (!watched) {

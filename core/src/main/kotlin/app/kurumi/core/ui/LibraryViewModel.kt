@@ -305,6 +305,10 @@ class LibraryViewModel(
         }
     }
 
+    fun removeFromContinueWatching(entry: ContinueWatchingEntry) {
+        viewModelScope.launch { repository.removeFromContinueWatching(entry) }
+    }
+
     fun removeSection(folderId: String) {
         viewModelScope.launch {
             repository.removeSection(folderId)

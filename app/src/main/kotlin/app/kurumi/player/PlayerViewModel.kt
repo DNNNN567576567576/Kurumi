@@ -281,7 +281,7 @@ class PlayerViewModel(
         if (_state.value.nextEpisode == null) return
         countdownJob?.cancel()
         countdownJob = viewModelScope.launch {
-            for (remaining in 5 downTo 1) {
+            for (remaining in 8 downTo 1) {
                 _state.update { it.copy(nextEpisodeCountdownSec = remaining) }
                 delay(1_000L)
             }

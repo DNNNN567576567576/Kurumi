@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.animation.animateColorAsState
@@ -38,7 +40,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clipToBounds
@@ -141,6 +147,7 @@ fun HomeScreen(
                 listState = listState,
                 onOpenDetails = onOpenDetails,
                 onPlay = onPlay,
+                onRemoveContinue = vm::removeFromContinueWatching,
             )
         }
 
@@ -207,6 +214,7 @@ private fun HomeContent(
     listState: LazyListState,
     onOpenDetails: (itemId: String) -> Unit,
     onPlay: (fileId: String, title: String) -> Unit,
+    onRemoveContinue: (ContinueWatchingEntry) -> Unit,
 ) {
     // rows that already faded in; survives items leaving/re-entering the lazy list
     val revealed = remember { mutableSetOf<Int>() }
@@ -238,6 +246,7 @@ private fun HomeContent(
                     entries = state.continueWatching,
                     onPlay = { cw -> onPlay(cw.playFileId, cw.playTitle) },
                     onOpenDetails = { cw -> onOpenDetails(cw.item.id) },
+                    onRemove = onRemoveContinue,
                 )
             }
         }
@@ -466,6 +475,7 @@ private fun ContinueWatchingRow(
     entries: List<ContinueWatchingEntry>,
     onPlay: (ContinueWatchingEntry) -> Unit,
     onOpenDetails: (ContinueWatchingEntry) -> Unit,
+    onRemove: (ContinueWatchingEntry) -> Unit,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle("Continue watching", Modifier.padding(horizontal = 16.dp))
@@ -478,6 +488,7 @@ private fun ContinueWatchingRow(
                     entry = cw,
                     onPlay = { onPlay(cw) },
                     onOpenDetails = { onOpenDetails(cw) },
+                    onRemove = { onRemove(cw) },
                 )
             }
         }
@@ -490,6 +501,7 @@ private fun ContinueWatchingCard(
     entry: ContinueWatchingEntry,
     onPlay: () -> Unit,
     onOpenDetails: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     val thumbUrl = entry.episode?.stillUrl ?: entry.item.backdropUrl ?: entry.item.posterUrl
     val shape = RoundedCornerShape(18.dp)
@@ -503,6 +515,8 @@ private fun ContinueWatchingCard(
     ).joinToString(" · ").ifBlank { entry.item.year?.toString().orEmpty() }
 
     val source = remember { MutableInteractionSource() }
+    var menu by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     Box(
         modifier = Modifier
             .pressScale(source)
@@ -511,8 +525,15 @@ private fun ContinueWatchingCard(
             .clip(shape)
             .background(KurumiSurface)
             .border(1.dp, KurumiEdge, shape)
-            .combinedClickable(interactionSource = source, indication = LocalIndication.current, onClick = onPlay, onLongClick = onOpenDetails),
+            .combinedClickable(interactionSource = source, indication = LocalIndication.current, onClick = onPlay, onLongClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                menu = true
+            }),
     ) {
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem(text = { Text("Details") }, onClick = { menu = false; onOpenDetails() })
+            DropdownMenuItem(text = { Text("Remove from Continue watching") }, onClick = { menu = false; onRemove() })
+        }
         if (thumbUrl != null) {
             ShimmerImage(
                 model = thumbUrl,

@@ -28,7 +28,13 @@ import app.kurumi.core.metadata.PublicFallbackClient
 import app.kurumi.data.SavedTitle
 import app.kurumi.data.Shelf
 import app.kurumi.data.TitleLists
-import app.kurumi.ui.theme.KurumiTheme
+import app.kurumi.R
+import app.kurumi.ui.PixelIcon
+import app.kurumi.ui.theme.*
+import androidx.compose.foundation.border
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import coil.compose.AsyncImage
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -60,7 +66,8 @@ class ImdbActivity : ComponentActivity() {
         val entry = intent.getStringExtra("entry")?.let { Json.decodeFromString<SavedTitle>(it) }
         setContent {
             KurumiTheme {
-                Surface {
+                Box(Modifier.fillMaxSize()) {
+                    AuroraBackground(Modifier.fillMaxSize())
                     Catalog(entry, Shelf.valueOf(intent.getStringExtra("shelf") ?: Shelf.WANT.name),
                         intent.getBooleanExtra("rematch", false), ::finish)
                 }
@@ -116,16 +123,21 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
     BackHandler { back() }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = ::back) { Text("Back") }
+            GlassCircle(size = 40.dp, onClick = ::back) {
+                PixelIcon(painter = painterResource(R.drawable.px_arrow_left), contentDescription = "Back",
+                    modifier = Modifier.size(22.dp))
+            }
             Spacer(Modifier.weight(1f))
-            Text("IMDb", style = MaterialTheme.typography.labelLarge)
+            GlassBadge { Text("IMDb", style = MaterialTheme.typography.labelLarge, color = KurumiText) }
         }
         val id = selected
         if (id == null) {
             Text("Find a title", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(query, { autoMatch = false; query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text("Search movies and series") }, shape = RoundedCornerShape(16.dp))
+                placeholder = { Text("Search movies and series") }, shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KurumiRed, unfocusedBorderColor = KurumiEdge,
+                    focusedTextColor = KurumiText, unfocusedTextColor = KurumiText))
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (!busy && results.isEmpty() && query.isNotBlank()) {
                 Text("No results available.", Modifier.padding(top = 16.dp))
@@ -213,7 +225,8 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
                 }
                 source?.driveItemId?.let { itemId ->
                     item {
-                        Button(enabled = film != null && !applying, onClick = {
+                        GradientButton(text = if (applying) "Updating…" else "Use for Drive title", glow = true,
+                            modifier = Modifier.fillMaxWidth(), enabled = film != null && !applying, onClick = {
                             applying = true
                             scope.launch {
                                 try {
@@ -232,12 +245,9 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
                                 catch (_: Exception) { applyError = true }
                                 finally { applying = false }
                             }
-                        }) { Text(if (applying) "Updating…" else "Use for Drive title") }
+                        })
                         if (applyError) Text("Couldn’t update this Drive title. Try again.")
                     }
-                }
-                item {
-                    TextButton(onClick = { autoMatch = false; selected = null }) { Text("Change match") }
                 }
                 if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 if (!loading && film == null) item {
@@ -251,9 +261,10 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
                 film?.director?.takeIf { it.isNotEmpty() }?.let { item { Text("Director", style = MaterialTheme.typography.titleMedium); Text(it.joinToString(", ")) } }
                 item {
                     var menu by remember { mutableStateOf(false) }
-                    Box {
-                        Button(onClick = { menu = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(existing?.takeIf { it.imdbId == id }?.shelf?.label ?: "Save to list")
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.weight(1f)) {
+                        GlassPill(onClick = { menu = true }, modifier = Modifier.fillMaxWidth()) {
+                            PillLabel(existing?.takeIf { it.imdbId == id }?.shelf?.label ?: "Save to list")
                         }
                         DropdownMenu(menu, { menu = false }) {
                             app.kurumi.data.visibleShelves.forEach { group ->
@@ -265,6 +276,10 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
                             }
                         }
                     }
+                    GlassPill(onClick = { autoMatch = false; selected = null }, modifier = Modifier.weight(1f)) {
+                        PillLabel("Change match")
+                    }
+                    }
                 }
             }
         }
@@ -272,8 +287,13 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
 }
 
 @Composable
+private fun RowScope.PillLabel(text: String) = Text(text, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+    fontWeight = FontWeight.SemiBold, color = KurumiText, textAlign = TextAlign.Center, maxLines = 1)
+
+@Composable
 private fun Poster(url: String?, modifier: Modifier) {
     AsyncImage(model = url, contentDescription = null,
-        modifier = modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, KurumiEdge, RoundedCornerShape(12.dp)),
         contentScale = ContentScale.Crop)
 }

@@ -344,7 +344,7 @@ fun PlayerScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "Next episode in ${seconds}s",
+                    text = "Up next in ${seconds}s",
                     style = MaterialTheme.typography.labelMedium,
                     color = KurumiTextDim,
                 )
