@@ -57,6 +57,8 @@ class MetadataService(
         return MetadataMatcher.rank(cleanQuery, year, rawCandidates.distinctBy { it.externalId })
     }
 
+    suspend fun withCastPhotos(cast: List<app.kurumi.core.model.CastMember>) = fallback.withCastPhotos(cast)
+
     suspend fun findExactImdb(item: MediaItem): MetadataCandidate? {
         val match = MetadataMatcher.exactImdbMatch(item.parsedTitle, item.year, item.isSeries,
             fallback.searchImdb(item.parsedTitle)) ?: return null
@@ -94,6 +96,7 @@ class MetadataService(
         var enriched = when {
             candidate.tmdbId != null && tmdb.isConfigured -> tmdb.enrichCandidate(candidate)
             candidate.provider == MetadataProvider.IMDB -> fallback.enrichMovieFromWikipedia(candidate)
+                .let { it.copy(cast = fallback.withCastPhotos(it.cast)) }
             candidate.tvmazeId != null && candidate.cast.isEmpty() -> {
                 val cast = fallback.fetchTvMazeCast(candidate.tvmazeId)
                 candidate.copy(cast = cast)

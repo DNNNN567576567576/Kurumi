@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import app.kurumi.ui.theme.KurumiInactive
@@ -169,6 +172,22 @@ fun HomeScreen(
     }
 }
 
+/** Fades + slides up 16dp, staggered 60ms per [index]; plays once per Home entry (tracked in [revealed]). */
+@Composable
+private fun Modifier.revealOnce(index: Int, revealed: MutableSet<Int>): Modifier {
+    val progress = remember { Animatable(if (index in revealed) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (progress.value >= 1f) return@LaunchedEffect
+        revealed += index
+        delay(index * 60L)
+        progress.animateTo(1f, tween(350))
+    }
+    return graphicsLayer {
+        alpha = progress.value
+        translationY = (1f - progress.value) * 16.dp.toPx()
+    }
+}
+
 @Composable
 private fun HomeSkeleton() {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -189,6 +208,8 @@ private fun HomeContent(
     onOpenDetails: (itemId: String) -> Unit,
     onPlay: (fileId: String, title: String) -> Unit,
 ) {
+    // rows that already faded in; survives items leaving/re-entering the lazy list
+    val revealed = remember { mutableSetOf<Int>() }
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(bottom = 32.dp + navBarClearance()),
@@ -200,6 +221,7 @@ private fun HomeContent(
             item(key = "hero") {
                 HeroPager(
                     items = featured,
+                    scrollOffset = { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 0f },
                     onPlay = { entry ->
                         val detailsState = DetailsUiState(entry = entry, progressByFileId = state.progressByFileId)
                         detailsState.primaryPlayTarget?.let { onPlay(it.driveFileId, it.displayTitle) }
@@ -212,6 +234,7 @@ private fun HomeContent(
         if (state.continueWatching.isNotEmpty()) {
             item(key = "row_continue_watching") {
                 ContinueWatchingRow(
+                    modifier = Modifier.revealOnce(0, revealed),
                     entries = state.continueWatching,
                     onPlay = { cw -> onPlay(cw.playFileId, cw.playTitle) },
                     onOpenDetails = { cw -> onOpenDetails(cw.item.id) },
@@ -219,8 +242,9 @@ private fun HomeContent(
             }
         }
 
-        items(state.homeRows, key = { it.id }) { row ->
+        itemsIndexed(state.homeRows, key = { _, row -> row.id }) { index, row ->
             PosterRowSection(
+                modifier = Modifier.revealOnce(index + 1, revealed),
                 row = row,
                 state = state,
                 // same item can sit in several rows; shared-element keys must be unique on screen
@@ -234,6 +258,7 @@ private fun HomeContent(
 @Composable
 private fun HeroPager(
     items: List<MediaItemWithSeasons>,
+    scrollOffset: () -> Float,
     onPlay: (MediaItemWithSeasons) -> Unit,
     onDetails: (MediaItemWithSeasons) -> Unit,
 ) {
@@ -252,6 +277,7 @@ private fun HeroPager(
             HeroPage(
                 entry = entry,
                 pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction,
+                scrollOffset = scrollOffset,
                 onPlay = { onPlay(entry) },
                 onDetails = { onDetails(entry) },
             )
@@ -282,6 +308,7 @@ private fun HeroPager(
 private fun HeroPage(
     entry: MediaItemWithSeasons,
     pageOffset: Float,
+    scrollOffset: () -> Float,
     onPlay: () -> Unit,
     onDetails: () -> Unit,
 ) {
@@ -304,6 +331,8 @@ private fun HeroPage(
                     // scaled up so the parallax shift never exposes an edge
                     .graphicsLayer {
                         translationX = pageOffset * 40.dp.toPx()
+                        // parallax: image drifts down at 0.5x scroll; capped at the 10% overscan so no edge shows
+                        translationY = (scrollOffset() * 0.5f).coerceAtMost(size.height * 0.1f)
                         scaleX = 1.2f
                         scaleY = 1.2f
                     },
@@ -433,11 +462,12 @@ private fun HeroPage(
 
 @Composable
 private fun ContinueWatchingRow(
+    modifier: Modifier = Modifier,
     entries: List<ContinueWatchingEntry>,
     onPlay: (ContinueWatchingEntry) -> Unit,
     onOpenDetails: (ContinueWatchingEntry) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle("Continue watching", Modifier.padding(horizontal = 16.dp))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -531,12 +561,13 @@ private fun ContinueWatchingCard(
 
 @Composable
 private fun PosterRowSection(
+    modifier: Modifier = Modifier,
     row: HomeRow,
     state: LibraryUiState,
     shared: Boolean,
     onOpenDetails: (itemId: String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle(row.title, Modifier.padding(horizontal = 16.dp))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),

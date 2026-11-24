@@ -11,6 +11,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -86,6 +89,22 @@ class PublicFallbackClient(engineClient: HttpClient) {
                     cast = cast,
                 )
             }
+    }
+
+    /** Fills missing cast photos (first 8 only) from the IMDb suggestion endpoint; failures leave photoUrl null. */
+    suspend fun withCastPhotos(cast: List<CastMember>): List<CastMember> = coroutineScope {
+        cast.mapIndexed { index, member ->
+            async {
+                if (index >= 8 || member.photoUrl != null) return@async member
+                val photo = runCatching {
+                    val resp = client.get("https://v3.sg.media-imdb.com/suggestion/x/${member.name.trim().encodeURLPathPart()}.json") {
+                        header(HttpHeaders.UserAgent, "Kurumi/1.0")
+                    }
+                    if (resp.status.isSuccess()) personPhoto(member.name, resp.body<ImdbSuggestResponseDto>().items) else null
+                }.getOrNull()
+                if (photo == null) member else member.copy(photoUrl = photo)
+            }
+        }.awaitAll()
     }
 
     suspend fun enrichMovieFromWikipedia(candidate: MetadataCandidate): MetadataCandidate {
@@ -197,6 +216,11 @@ class PublicFallbackClient(engineClient: HttpClient) {
     }
 
     companion object {
+        /** First person ("nm") result whose label equals [name] (case-insensitive) -> small photo URL, else null. */
+        internal fun personPhoto(name: String, items: List<ImdbSuggestItemDto>): String? =
+            items.firstOrNull { it.id?.startsWith("nm") == true && it.title.equals(name.trim(), ignoreCase = true) }
+                ?.image?.imageUrl?.replace("._V1_.", "._V1_UX300_.")
+
         private val SERIES_QIDS = setOf("tvSeries", "tvMiniSeries")
         private val MOVIE_QIDS = setOf("movie", "tvMovie", "short", "video", "tvSpecial")
         private val WIKI_GENRE_KEYWORDS = listOf(

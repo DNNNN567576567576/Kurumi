@@ -443,13 +443,6 @@ fun DetailsScreen(
                         modifier = Modifier.size(22.dp),
                     )
                 }
-                GlassCircle(size = 40.dp, onClick = vm::openFixMatch) {
-                    PixelIcon(
-                        painter = painterResource(R.drawable.px_settings_cog),
-                        contentDescription = "Fix match",
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
             }
         }
     }
@@ -485,6 +478,7 @@ private fun CastCard(member: CastMember) {
                     model = member.photoUrl,
                     contentDescription = member.name,
                     contentScale = ContentScale.Crop,
+                    error = painterResource(R.drawable.px_user),
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {

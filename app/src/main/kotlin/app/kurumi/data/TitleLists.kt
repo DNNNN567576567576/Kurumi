@@ -14,6 +14,9 @@ enum class Shelf(val label: String) {
     WANT("Want to watch"), LIKED("Watched & liked"), WATCHED("Watched")
 }
 
+/** Shelves the UI offers. WATCHED stays in the enum only so previously saved entries still deserialize. */
+val visibleShelves: List<Shelf> = Shelf.entries - Shelf.WATCHED
+
 @Serializable
 data class SavedTitle(
     val title: String,

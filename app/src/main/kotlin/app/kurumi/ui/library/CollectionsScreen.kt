@@ -57,7 +57,7 @@ fun TitleListActions(item: MediaItem) {
         Box(Modifier.weight(1f)) {
             ActionPill(if (saved != null) "✓  ${saved.shelf.label}" else "+  Add to list") { menu = true }
             DropdownMenu(menu, { menu = false }) {
-                Shelf.entries.forEach { shelf ->
+                app.kurumi.data.visibleShelves.forEach { shelf ->
                     DropdownMenuItem(text = { Text(shelf.label) }, onClick = {
                         lists.save(entry.copy(shelf = shelf, driveItemId = item.id))
                         menu = false
@@ -82,7 +82,7 @@ private fun ActionPill(label: String, onClick: () -> Unit) {
 @Composable
 internal fun LibraryTabs(selected: Shelf?, driveCount: Int, onSelect: (Shelf?) -> Unit) {
     val titles by koinInject<TitleLists>().titles.collectAsStateWithLifecycle()
-    val tabs = listOf(null to "On Drive", Shelf.WANT to "Watchlist", Shelf.LIKED to "Liked", Shelf.WATCHED to "Watched")
+    val tabs = listOf(null to "On Drive", Shelf.WANT to "Watchlist", Shelf.LIKED to "Liked")
     LazyRow(Modifier.fillMaxWidth().selectableGroup(), contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(tabs) { (shelf, label) ->
@@ -158,7 +158,14 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(if (query.isBlank()) "No titles in this list yet." else "No matching titles.", Modifier.padding(vertical = 16.dp))
+                val searched = query.isNotBlank()
+                Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(when { searched -> "No matches"; shelf == Shelf.LIKED -> "No liked titles yet"
+                        else -> "Your watchlist is empty" }, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    if (!searched) Text("Use Add to list on any title to save it here.",
+                        style = MaterialTheme.typography.bodyMedium, color = KurumiTextDim, textAlign = TextAlign.Center)
+                }
             }
             items(visible, key = { it.id }) { title ->
                 val owned = drive.match(title)
@@ -202,7 +209,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
     if (editing != null) {
         AlertDialog(onDismissRequest = { editingId = null }, title = { Text(editing.title) }, text = {
             Column {
-                Shelf.entries.forEach { group ->
+                app.kurumi.data.visibleShelves.forEach { group ->
                     TextButton(onClick = { store.save(editing.copy(shelf = group)); editingId = null }) {
                         Text(if (group == editing.shelf) "✓  ${group.label}" else group.label)
                     }

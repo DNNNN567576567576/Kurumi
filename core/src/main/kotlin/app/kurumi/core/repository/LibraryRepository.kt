@@ -315,6 +315,25 @@ class LibraryRepository(
         local.updateItemAndEpisodes(updated, entry.allEpisodes)
     }
 
+    private val castBackfillTried = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** One-time (per process) fill of missing cast photos for an already-matched item. */
+    suspend fun backfillCastPhotos(itemId: String) {
+        val svc = metadata ?: return
+        if (!castBackfillTried.add(itemId)) return
+        try {
+            val entry = local.getItemWithSeasons(itemId) ?: return
+            val cast = entry.item.cast
+            if (cast.isEmpty() || cast.any { it.photoUrl != null }) return
+            val withPhotos = svc.withCastPhotos(cast)
+            if (withPhotos.none { it.photoUrl != null }) return
+            local.updateItemAndEpisodes(entry.item.copy(cast = withPhotos), entry.allEpisodes)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
     /** Clears metadata on [itemId] back to its parsed filename and locks it as unmatched. */
     suspend fun clearMatchToFilename(itemId: String) {
         val entry = local.getItemWithSeasons(itemId) ?: return

@@ -141,6 +141,10 @@ class DetailsViewModel(
         initialValue = DetailsUiState(),
     )
 
+    init {
+        viewModelScope.launch { repository.backfillCastPhotos(itemId) }
+    }
+
     fun selectSeason(seasonNumber: Int) {
         selectedSeasonNumber.value = seasonNumber
     }

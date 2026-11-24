@@ -256,7 +256,7 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
                             Text(existing?.takeIf { it.imdbId == id }?.shelf?.label ?: "Save to list")
                         }
                         DropdownMenu(menu, { menu = false }) {
-                            Shelf.entries.forEach { group ->
+                            app.kurumi.data.visibleShelves.forEach { group ->
                                 DropdownMenuItem(text = { Text(group.label) }, onClick = {
                                     val base = existing ?: source ?: SavedTitle(title = title)
                                     store.save(base.copy(title = title, imdbId = id, year = year, shelf = group, posterUrl = poster, imdbRating = rating))
