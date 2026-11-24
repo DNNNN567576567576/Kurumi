@@ -83,6 +83,7 @@ dependencies {
     implementation(libs.media3.datasource)
     implementation(libs.media3.ui)
     implementation(libs.coil.compose)
+    implementation(libs.androidx.palette)
 
     implementation(libs.play.services.auth)
 

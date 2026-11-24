@@ -37,6 +37,11 @@ val KurumiTextDim = Color(0xFFB9A6D3)
 val KurumiInactive = Color(0xFFA99AB9)
 val KurumiError = Color(0xFFF2A5A5)
 val KurumiChipSelected = KurumiSurfaceHigh
+val KurumiPink = Color(0xFFE78AE0)
+val KurumiGlowViolet = Color(0xFFB69AFF)
+val KurumiAuroraViolet = Color(0xFF7B3FE4)
+val KurumiAuroraPink = Color(0xFFD6409F)
+val KurumiProgressStart = Color(0xFF8F6BFF)
 
 private val KurumiColors = darkColorScheme(
     primary = KurumiRed,
@@ -75,9 +80,12 @@ val BodyFont = FontFamily(
     variable(R.font.inter, 800),
 )
 
+/** Fraunces, display/headline/title styles only. */
+val DisplayFont = FontFamily(variable(R.font.fraunces, 600))
+
 private val Base = Typography()
 private fun TextStyle.display() =
-    copy(fontFamily = BodyFont, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp)
+    copy(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp)
 
 private val KurumiTypography = Typography(
     displayLarge = Base.displayLarge.display(),
@@ -86,9 +94,9 @@ private val KurumiTypography = Typography(
     headlineLarge = Base.headlineLarge.display(),
     headlineMedium = Base.headlineMedium.display(),
     headlineSmall = Base.headlineSmall.display(),
-    titleLarge = Base.titleLarge.copy(fontFamily = BodyFont, fontWeight = FontWeight.SemiBold),
-    titleMedium = Base.titleMedium.copy(fontFamily = BodyFont),
-    titleSmall = Base.titleSmall.copy(fontFamily = BodyFont),
+    titleLarge = Base.titleLarge.copy(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold),
+    titleMedium = Base.titleMedium.copy(fontFamily = DisplayFont),
+    titleSmall = Base.titleSmall.copy(fontFamily = DisplayFont),
     bodyLarge = Base.bodyLarge.copy(fontFamily = BodyFont),
     bodyMedium = Base.bodyMedium.copy(fontFamily = BodyFont),
     bodySmall = Base.bodySmall.copy(fontFamily = BodyFont),

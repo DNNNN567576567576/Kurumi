@@ -42,8 +42,8 @@ private class Blob(
 )
 
 private val blobs = listOf(
-    Blob(KurumiViolet.copy(alpha = 0.15f), 0.75f, 31000, 0.25f, 0.18f, 0.30f, 0.14f, 1, 2, 0f),
-    Blob(Color(0xFF3B1F5C).copy(alpha = 0.11f), 0.65f, 37000, 0.75f, 0.50f, 0.28f, 0.18f, 2, 1, 1.7f),
+    Blob(KurumiAuroraViolet.copy(alpha = 0.40f), 0.95f, 31000, 0.25f, 0.18f, 0.30f, 0.14f, 1, 2, 0f),
+    Blob(KurumiAuroraPink.copy(alpha = 0.27f), 0.90f, 37000, 0.75f, 0.50f, 0.28f, 0.18f, 2, 1, 1.7f),
     Blob(Color(0xFF3B2A8F).copy(alpha = 0.15f), 0.90f, 40000, 0.40f, 0.82f, 0.35f, 0.12f, 1, 3, 3.1f),
     Blob(KurumiRed.copy(alpha = 0.03f), 0.45f, 22000, 0.60f, 0.35f, 0.30f, 0.25f, 3, 2, 4.4f),
 )

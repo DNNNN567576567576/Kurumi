@@ -46,8 +46,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import app.kurumi.ui.theme.KurumiBg
 import app.kurumi.ui.theme.KurumiChipSelected
 import app.kurumi.ui.theme.KurumiEdge
+import app.kurumi.ui.theme.KurumiGlowViolet
 import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.AuroraBackground
 import androidx.compose.ui.graphics.Brush
@@ -227,6 +229,15 @@ private fun KurumiNavHost(
                 }
                 }
                 if (showBottomBar) {
+                    // fades scrolling content out around the floating bar so titles don't peek above/below it
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to KurumiBg.copy(alpha = 0.92f), 1f to KurumiBg))
+                            .navigationBarsPadding()
+                            .height(120.dp),
+                    )
                     GlassNavBar(
                         currentRoute = currentRoute,
                         modifier = Modifier.align(Alignment.BottomCenter),
@@ -258,7 +269,7 @@ private fun GlassNavBar(currentRoute: String?, modifier: Modifier = Modifier, on
             .clip(shape)
             // no backdrop blur available, so the fill has to hide what scrolls underneath
             .background(KurumiPanelSolid.copy(alpha = 0.97f))
-            .border(1.dp, KurumiEdge, shape),
+            .border(1.dp, KurumiGlowViolet.copy(alpha = 0.3f), shape),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -274,9 +285,11 @@ private fun GlassNavBar(currentRoute: String?, modifier: Modifier = Modifier, on
                     ) { if (!selected) onSelect(dest) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                val pill = RoundedCornerShape(999.dp)
                 Box(
                     Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .then(if (selected) Modifier.shadow(10.dp, pill, spotColor = KurumiGlowViolet, ambientColor = KurumiGlowViolet) else Modifier)
+                        .clip(pill)
                         .background(if (selected) KurumiChipSelected else Color.Transparent)
                         .padding(horizontal = 14.dp, vertical = 4.dp),
                 ) {

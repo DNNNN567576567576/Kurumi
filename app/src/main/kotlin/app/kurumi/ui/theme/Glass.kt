@@ -23,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
@@ -86,11 +88,17 @@ fun GradientButton(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
+    glow: Boolean = false,
 ) {
+    val shape = RoundedCornerShape(999.dp)
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (enabled) KurumiButton else KurumiGlassButton)
+            .then(if (glow && enabled) Modifier.shadow(16.dp, shape, spotColor = KurumiGlowViolet, ambientColor = KurumiGlowViolet) else Modifier)
+            .clip(shape)
+            .then(
+                if (enabled) Modifier.background(Brush.horizontalGradient(listOf(KurumiButton, KurumiPink)))
+                else Modifier.background(KurumiGlassButton),
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 22.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -152,7 +160,7 @@ fun GradientProgress(
     fraction: Float,
     modifier: Modifier = Modifier,
     height: Dp = 3.dp,
-    fill: Color = KurumiRed,
+    fill: Color = Color.Unspecified, // Unspecified = violet-to-pink gradient
     track: Color = KurumiGlassButtonEdge,
 ) {
     val shape = RoundedCornerShape(2.dp)
@@ -167,7 +175,10 @@ fun GradientProgress(
             Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .background(fill),
+                .then(
+                    if (fill == Color.Unspecified) Modifier.background(Brush.horizontalGradient(listOf(KurumiProgressStart, KurumiPink)))
+                    else Modifier.background(fill),
+                ),
         )
     }
 }

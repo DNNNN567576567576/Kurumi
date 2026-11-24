@@ -94,6 +94,27 @@ import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.SectionTitle
 import app.kurumi.ui.theme.glass
 import coil.compose.AsyncImage
+import android.graphics.drawable.BitmapDrawable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.palette.graphics.Palette
+import app.kurumi.ui.theme.KurumiOnAccent
+import coil.imageLoader
+import coil.request.ImageRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.util.Locale
@@ -125,13 +146,45 @@ fun DetailsScreen(
             val item = entry.item
             val playTarget = state.primaryPlayTarget
 
+            val context = LocalContext.current
+            var swatchColor by remember(item.id) { mutableStateOf<Color?>(null) }
+            val artUrl = item.posterUrl ?: item.backdropUrl
+            LaunchedEffect(artUrl) {
+                if (artUrl == null) return@LaunchedEffect
+                runCatching {
+                    val req = ImageRequest.Builder(context).data(artUrl).allowHardware(false).size(128).build()
+                    val bmp = (context.imageLoader.execute(req).drawable as? BitmapDrawable)?.bitmap
+                        ?: return@runCatching
+                    val sw = withContext(Dispatchers.Default) {
+                        Palette.from(bmp).generate().let { it.vibrantSwatch ?: it.lightVibrantSwatch ?: it.dominantSwatch }
+                    }
+                    if (sw != null) swatchColor = lerp(Color(sw.rgb), KurumiRed, 0.35f)
+                }
+            }
+            val tint by animateColorAsState(swatchColor ?: KurumiRed, tween(600), label = "tint")
+            val glowAlpha by animateFloatAsState(if (swatchColor == null) 0f else 1f, tween(600), label = "glow")
+
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 48.dp + navBarClearance()),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 // Hero Backdrop + Poster Header
                 item(key = "header") {
-                    Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .drawBehind {
+                                // not clipped by the Box, so it scrolls away with the header
+                                drawRect(
+                                    brush = Brush.radialGradient(
+                                        listOf(tint.copy(alpha = 0.55f * glowAlpha), Color.Transparent),
+                                        center = Offset(size.width / 2f, 120.dp.toPx()),
+                                        radius = size.width,
+                                    ),
+                                    size = Size(size.width, 520.dp.toPx()),
+                                )
+                            },
+                    ) {
                         val backdrop = item.backdropUrl ?: item.posterUrl
                         if (backdrop != null) {
                             AsyncImage(
@@ -151,8 +204,10 @@ fun DetailsScreen(
                                 .background(
                                     Brush.verticalGradient(
                                         0f to Color.Transparent,
-                                        0.4f to KurumiBg.copy(alpha = 0.2f),
-                                        1f to KurumiBg.copy(alpha = 0.45f),
+                                        0.4f to KurumiBg.copy(alpha = 0.3f),
+                                        0.75f to KurumiBg.copy(alpha = 0.45f),
+                                        // back to clear so the tint doesn't end in a hard line below the header
+                                        1f to Color.Transparent,
                                     ),
                                 ),
                         )
@@ -177,6 +232,7 @@ fun DetailsScreen(
                                 Text(
                                     text = item.title,
                                     fontSize = 30.sp,
+                                    fontFamily = app.kurumi.ui.theme.DisplayFont,
                                     lineHeight = 34.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = KurumiText,
@@ -186,7 +242,7 @@ fun DetailsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    GlassBadge {
+                                    GlassBadge(modifier = Modifier.border(1.dp, tint.copy(alpha = 0.45f * glowAlpha), RoundedCornerShape(999.dp))) {
                                         Text(item.type.displayName, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = KurumiRed)
                                     }
                                     item.year?.let { GlassBadge { Text(it.toString(), style = MaterialTheme.typography.labelSmall, color = KurumiText) } }
@@ -231,10 +287,10 @@ fun DetailsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (playTarget != null) {
-                            GradientButton(
+                            TintedPlayButton(
                                 text = playTarget.buttonLabel,
+                                tint = tint,
                                 onClick = { onPlay(playTarget.driveFileId, playTarget.displayTitle) },
-                                icon = R.drawable.px_play,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             if (playTarget.progressFraction > 0.02f) {
@@ -569,5 +625,31 @@ private fun DetailsEpisodeCard(
                 )
             }
         }
+    }
+}
+
+/** Play button in the title's own color; lightened when the tint is too dark for the dark label. */
+@Composable
+private fun TintedPlayButton(text: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val base = if (tint.luminance() < 0.3f) lerp(tint, Color.White, 0.35f) else tint
+    val shape = RoundedCornerShape(999.dp)
+    Row(
+        modifier = modifier
+            .shadow(16.dp, shape, spotColor = base, ambientColor = base)
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(base, lerp(base, Color(0xFFE78AE0), 0.5f))))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        PixelIcon(
+            painter = painterResource(R.drawable.px_play),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = KurumiOnAccent,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = KurumiOnAccent, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
     }
 }

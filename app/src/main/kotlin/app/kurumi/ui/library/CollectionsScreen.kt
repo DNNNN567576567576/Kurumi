@@ -39,7 +39,6 @@ import app.kurumi.core.model.MediaItem
 import app.kurumi.data.SavedTitle
 import app.kurumi.data.Shelf
 import app.kurumi.data.TitleLists
-import app.kurumi.ui.theme.KurumiChip
 import app.kurumi.ui.theme.navBarClearance
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
@@ -54,9 +53,9 @@ fun TitleListActions(item: MediaItem) {
     val entry = saved ?: SavedTitle(title = item.title, year = item.year)
     var menu by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box {
-            TextButton(onClick = { menu = true }) { Text(saved?.shelf?.label ?: "Add to list") }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.weight(1f)) {
+            ActionPill(if (saved != null) "✓  ${saved.shelf.label}" else "+  Add to list") { menu = true }
             DropdownMenu(menu, { menu = false }) {
                 Shelf.entries.forEach { shelf ->
                     DropdownMenuItem(text = { Text(shelf.label) }, onClick = {
@@ -66,12 +65,23 @@ fun TitleListActions(item: MediaItem) {
                 }
             }
         }
-        TextButton(onClick = { ImdbActivity.open(context, entry.copy(driveItemId = item.id, isSeries = item.isSeries)) }) { Text("IMDb") }
+        Box(Modifier.weight(1f)) {
+            ActionPill("IMDb") { ImdbActivity.open(context, entry.copy(driveItemId = item.id, isSeries = item.isSeries)) }
+        }
     }
 }
 
 @Composable
-internal fun LibraryTabs(selected: Shelf?, onSelect: (Shelf?) -> Unit) {
+private fun ActionPill(label: String, onClick: () -> Unit) {
+    app.kurumi.ui.theme.GlassPill(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+            color = app.kurumi.ui.theme.KurumiText, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+internal fun LibraryTabs(selected: Shelf?, driveCount: Int, onSelect: (Shelf?) -> Unit) {
+    val titles by koinInject<TitleLists>().titles.collectAsStateWithLifecycle()
     val tabs = listOf(null to "On Drive", Shelf.WANT to "Watchlist", Shelf.LIKED to "Liked", Shelf.WATCHED to "Watched")
     LazyRow(Modifier.fillMaxWidth().selectableGroup(), contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -79,9 +89,14 @@ internal fun LibraryTabs(selected: Shelf?, onSelect: (Shelf?) -> Unit) {
             val active = selected == shelf
             Box(Modifier.heightIn(min = 48.dp).selectable(selected = active, role = Role.Tab, onClick = { onSelect(shelf) })
                 .padding(horizontal = 2.dp), contentAlignment = Alignment.Center) {
-                Text(label, style = MaterialTheme.typography.titleSmall,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                    color = if (active) KurumiRed else KurumiTextDim)
+                val count = if (shelf == null) driveCount else titles.count { it.shelf == shelf }
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(label, style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) KurumiRed else KurumiTextDim)
+                    Text(" $count", style = MaterialTheme.typography.labelSmall, color = KurumiTextDim,
+                        modifier = Modifier.padding(bottom = 1.dp))
+                }
                 if (active) Spacer(Modifier.align(Alignment.BottomStart).width(22.dp).height(3.dp)
                     .background(KurumiRed, RoundedCornerShape(2.dp)))
             }
@@ -92,13 +107,17 @@ internal fun LibraryTabs(selected: Shelf?, onSelect: (Shelf?) -> Unit) {
 
 private val trailingYear = Regex(""" \((\d{4})\)$""")
 
-private fun SavedTitle.driveMatch(items: List<MediaItem>): MediaItem? {
-    items.firstOrNull { it.id == driveItemId }?.let { return it }
-    val name = title.replace(trailingYear, "").trim()
-    val release = year ?: trailingYear.find(title)?.groupValues?.get(1)?.toIntOrNull()
-    return items.singleOrNull {
-        it.title.equals(name, true) && (release == null || it.year == release) &&
-            (isSeries == null || it.isSeries == isSeries)
+private class DriveIndex(items: List<MediaItem>) {
+    private val byId = items.associateBy { it.id }
+    private val byTitle = items.groupBy { it.title.lowercase() }
+
+    fun match(saved: SavedTitle): MediaItem? {
+        byId[saved.driveItemId]?.let { return it }
+        val name = saved.title.replace(trailingYear, "").trim()
+        val release = saved.year ?: trailingYear.find(saved.title)?.groupValues?.get(1)?.toIntOrNull()
+        return byTitle[name.lowercase()]?.singleOrNull {
+            (release == null || it.year == release) && (saved.isSeries == null || it.isSeries == saved.isSeries)
+        }
     }
 }
 
@@ -107,6 +126,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
     val store = koinInject<TitleLists>()
     val client = koinInject<PublicFallbackClient>()
     val titles by store.titles.collectAsStateWithLifecycle()
+    val drive = remember(driveItems) { DriveIndex(driveItems) }
     val workers = remember { Semaphore(2) }
     val attempted = remember { mutableSetOf<String>() }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -126,7 +146,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
                 app.kurumi.ui.PixelIcon(androidx.compose.ui.res.painterResource(app.kurumi.R.drawable.px_plus), "Add title")
             }
         }
-        LibraryTabs(shelf, onSelect)
+        LibraryTabs(shelf, driveItems.size, onSelect)
         if (searching) OutlinedTextField(query, { query = it }, singleLine = true,
             placeholder = { Text("Search saved titles") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         val visible = titles.filter { it.shelf == shelf && it.title.contains(query.trim(), true) }
@@ -141,7 +161,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
                 Text(if (query.isBlank()) "No titles in this list yet." else "No matching titles.", Modifier.padding(vertical = 16.dp))
             }
             items(visible, key = { it.id }) { title ->
-                val owned = title.driveMatch(driveItems)
+                val owned = drive.match(title)
                 val cover = title.posterUrl ?: owned?.posterUrl
                 LaunchedEffect(title.id, title.imdbId, cover) {
                     if (cover != null || title.id in attempted) return@LaunchedEffect

@@ -87,6 +87,7 @@ import app.kurumi.ui.theme.fadeIntoAurora
 import app.kurumi.ui.theme.navBarClearance
 import androidx.compose.foundation.layout.fillMaxHeight
 import app.kurumi.ui.theme.KurumiBg
+import app.kurumi.ui.theme.DisplayFont
 import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.SectionTitle
 import app.kurumi.ui.theme.glass
@@ -141,7 +142,7 @@ fun HomeScreen(
         }
 
         Column(modifier = Modifier.align(Alignment.TopStart)) {
-            val headerBg by animateColorAsState(if (scrolled) KurumiBg.copy(alpha = 0.94f) else Color.Transparent, label = "headerBg")
+            val headerBg by animateColorAsState(if (scrolled) KurumiBg else Color.Transparent, label = "headerBg")
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -314,11 +315,11 @@ private fun HeroPage(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .fillMaxHeight(0.62f)
+                .fillMaxHeight(0.7f)
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.3f to KurumiBg.copy(alpha = 0.6f),
+                        0.25f to KurumiBg.copy(alpha = 0.7f),
                         1f to KurumiBg.copy(alpha = 0.85f),
                     ),
                 ),
@@ -392,6 +393,7 @@ private fun HeroPage(
             Text(
                 text = item.title,
                 fontSize = 30.sp,
+                fontFamily = DisplayFont,
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = KurumiText,
@@ -415,7 +417,7 @@ private fun HeroPage(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GradientButton(text = "Play", onClick = onPlay, icon = R.drawable.px_play)
+                GradientButton(text = "Play", onClick = onPlay, icon = R.drawable.px_play, glow = true)
                 GlassPill(onClick = onDetails) {
                     Text(
                         "Details",

@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -51,9 +49,8 @@ import app.kurumi.ui.PixelIcon
 import app.kurumi.ui.home.PosterCard
 import app.kurumi.ui.theme.GlassCircle
 import app.kurumi.ui.theme.KurumiPanel
+import app.kurumi.ui.theme.DisplayFont
 import app.kurumi.ui.theme.navBarClearance
-import app.kurumi.ui.theme.KurumiChip
-import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
@@ -69,7 +66,8 @@ fun LibraryGridScreen(
     val activeShelf = shelf
     if (activeShelf != null) {
         androidx.activity.compose.BackHandler { shelf = null }
-        CollectionsScreen(activeShelf, { shelf = it }, state.allItems.map { it.item }, onOpenDetails)
+        val driveItems = remember(state.allItems) { state.allItems.map { it.item } }
+        CollectionsScreen(activeShelf, { shelf = it }, driveItems, onOpenDetails)
         return
     }
     var showSortMenu by remember { mutableStateOf(false) }
@@ -137,6 +135,7 @@ fun LibraryGridScreen(
                         Text(
                             "Library",
                             fontSize = 28.sp,
+                            fontFamily = DisplayFont,
                             fontWeight = FontWeight.SemiBold,
                             color = KurumiText,
                         )
@@ -176,7 +175,7 @@ fun LibraryGridScreen(
                 }
             }
 
-            LibraryTabs(null) { shelf = it }
+            LibraryTabs(null, state.allItems.size) { shelf = it }
             ScanStatusBanner(
                 scanState = state.scanState,
                 onRetry = vm::syncIncremental,

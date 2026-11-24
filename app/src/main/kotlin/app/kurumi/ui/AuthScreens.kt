@@ -46,6 +46,7 @@ import app.kurumi.ui.theme.KurumiTextDim
 fun KurumiWordmark(size: Int = 28) {
     Text(
         text = "Kurumi",
+        fontFamily = app.kurumi.ui.theme.DisplayFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = (size * 1.1f).sp,
         color = KurumiText,
