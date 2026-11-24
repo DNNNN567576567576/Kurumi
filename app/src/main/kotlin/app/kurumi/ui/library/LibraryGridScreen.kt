@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kurumi.data.Shelf
 import app.kurumi.R
 import app.kurumi.core.model.MediaType
 import app.kurumi.core.repository.ScanState
@@ -63,13 +64,14 @@ fun LibraryGridScreen(
     vm: LibraryViewModel,
     onOpenDetails: (itemId: String) -> Unit,
 ) {
-    var collectionsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    if (collectionsOpen) {
-        androidx.activity.compose.BackHandler { collectionsOpen = false }
-        CollectionsScreen(onBack = { collectionsOpen = false })
+    var shelf by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Shelf?>(null) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val activeShelf = shelf
+    if (activeShelf != null) {
+        androidx.activity.compose.BackHandler { shelf = null }
+        CollectionsScreen(activeShelf, { shelf = it }, state.allItems.map { it.item }, onOpenDetails)
         return
     }
-    val state by vm.state.collectAsStateWithLifecycle()
     var showSortMenu by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(state.searchQuery.isNotEmpty()) }
     val searchFocus = remember { FocusRequester() }
@@ -145,84 +147,36 @@ fun LibraryGridScreen(
                             modifier = Modifier.padding(bottom = 4.dp),
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassCircle(size = 40.dp, onClick = { searchOpen = true }) {
-                            PixelIcon(
-                                painter = painterResource(R.drawable.px_search),
-                                contentDescription = "Search",
-                                modifier = Modifier.size(22.dp),
-                            )
+                    androidx.compose.material3.IconButton(onClick = { searchOpen = true }) {
+                        PixelIcon(painterResource(R.drawable.px_search), "Search", Modifier.size(22.dp))
+                    }
+                    Box {
+                        androidx.compose.material3.IconButton(onClick = { showSortMenu = true }) {
+                            PixelIcon(painterResource(R.drawable.px_sort_vertical), "Filter and sort", Modifier.size(22.dp),
+                                tint = if (state.selectedTypeFilter != null) KurumiRed else KurumiText)
                         }
-                        Box {
-                            GlassCircle(size = 40.dp, onClick = { showSortMenu = true }) {
-                                PixelIcon(
-                                    painter = painterResource(R.drawable.px_sort_vertical),
-                                    contentDescription = "Sort library",
-                                    modifier = Modifier.size(22.dp),
-                                )
+                        DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false },
+                            containerColor = KurumiPanel, shape = RoundedCornerShape(14.dp)) {
+                            (listOf(null) + listOf(MediaType.MOVIE, MediaType.TV_SHOW)).forEach { type ->
+                                DropdownMenuItem(text = { Text(type?.displayName ?: "All titles",
+                                    color = if (type == state.selectedTypeFilter) KurumiRed else KurumiText) },
+                                    onClick = { vm.selectTypeFilter(type); showSortMenu = false })
                             }
-                            DropdownMenu(
-                                expanded = showSortMenu,
-                                onDismissRequest = { showSortMenu = false },
-                                containerColor = KurumiPanel,
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                LibrarySortOption.entries.forEach { option ->
-                                    val selected = state.sortOption == option
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = option.label,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (selected) KurumiRed else KurumiText,
-                                            )
-                                        },
-                                        onClick = {
-                                            vm.selectSortOption(option)
-                                            showSortMenu = false
-                                        },
-                                    )
-                                }
+                            androidx.compose.material3.HorizontalDivider()
+                            LibrarySortOption.entries.forEach { option ->
+                                DropdownMenuItem(text = { Text(option.label,
+                                    color = if (option == state.sortOption) KurumiRed else KurumiText) },
+                                    onClick = { vm.selectSortOption(option); showSortMenu = false })
                             }
-                        }
-                        GlassCircle(size = 40.dp, onClick = { if (canScan) vm.syncIncremental() }) {
-                            PixelIcon(
-                                painter = painterResource(R.drawable.px_reload),
-                                contentDescription = "Refresh library",
-                                modifier = Modifier.size(22.dp),
-                            )
+                            androidx.compose.material3.HorizontalDivider()
+                            DropdownMenuItem(text = { Text("Refresh library") }, enabled = canScan,
+                                onClick = { showSortMenu = false; vm.syncIncremental() })
                         }
                     }
                 }
             }
 
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                item(key = "collections") {
-                    KurumiChip(label = "My lists", selected = false, onClick = { collectionsOpen = true })
-                }
-                item(key = "type_all") {
-                    KurumiChip(
-                        label = "All",
-                        selected = state.selectedTypeFilter == null,
-                        onClick = { vm.selectTypeFilter(null) },
-                    )
-                }
-                items(listOf(MediaType.MOVIE, MediaType.TV_SHOW), key = { "type_${it.name}" }) { mediaType ->
-                    KurumiChip(
-                        label = mediaType.displayName,
-                        selected = state.selectedTypeFilter == mediaType,
-                        onClick = {
-                            vm.selectTypeFilter(if (state.selectedTypeFilter == mediaType) null else mediaType)
-                        },
-                        icon = if (mediaType.defaultEpisodic) R.drawable.px_tv else R.drawable.px_video,
-                    )
-                }
-            }
-
+            LibraryTabs(null) { shelf = it }
             ScanStatusBanner(
                 scanState = state.scanState,
                 onRetry = vm::syncIncremental,

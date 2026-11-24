@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -326,8 +327,14 @@ private fun HeroPage(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp)
-                .background(Brush.verticalGradient(listOf(KurumiBg.copy(alpha = 0.6f), Color.Transparent))),
+                .height(200.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to KurumiBg.copy(alpha = 0.85f),
+                        0.55f to KurumiBg.copy(alpha = 0.5f),
+                        1f to Color.Transparent,
+                    ),
+                ),
         )
 
         Column(
@@ -489,7 +496,7 @@ private fun ContinueWatchingCard(
                 .fillMaxWidth()
                 .padding(8.dp)
                 .clip(panelShape)
-                .background(Color(0xFF140A23).copy(alpha = 0.55f))
+                .background(Color(0xFF140A23).copy(alpha = 0.86f))
                 .border(1.dp, Color.White.copy(alpha = 0.18f), panelShape)
                 .padding(10.dp),
         ) {
@@ -505,7 +512,7 @@ private fun ContinueWatchingCard(
                 Text(
                     text = meta,
                     fontSize = 13.sp,
-                    color = KurumiTextDim,
+                    color = KurumiText.copy(alpha = 0.78f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -567,7 +574,7 @@ fun PosterCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(194.dp)
+                .aspectRatio(2f / 3f)
                 .then(if (sharedElement) Modifier.sharedPoster(item.id) else Modifier)
                 .clip(shape)
                 .background(KurumiSurface)

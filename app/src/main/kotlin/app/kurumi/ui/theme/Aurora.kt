@@ -42,10 +42,10 @@ private class Blob(
 )
 
 private val blobs = listOf(
-    Blob(Color(0xFF7C3AED).copy(alpha = 0.09f), 0.75f, 31000, 0.25f, 0.18f, 0.30f, 0.14f, 1, 2, 0f),
-    Blob(Color(0xFF9333EA).copy(alpha = 0.07f), 0.65f, 37000, 0.75f, 0.50f, 0.28f, 0.18f, 2, 1, 1.7f),
-    Blob(Color(0xFF5B21B6).copy(alpha = 0.09f), 0.90f, 40000, 0.40f, 0.82f, 0.35f, 0.12f, 1, 3, 3.1f),
-    Blob(Color(0xFFC4B5FD).copy(alpha = 0.03f), 0.45f, 22000, 0.60f, 0.35f, 0.30f, 0.25f, 3, 2, 4.4f),
+    Blob(KurumiViolet.copy(alpha = 0.15f), 0.75f, 31000, 0.25f, 0.18f, 0.30f, 0.14f, 1, 2, 0f),
+    Blob(Color(0xFF3B1F5C).copy(alpha = 0.11f), 0.65f, 37000, 0.75f, 0.50f, 0.28f, 0.18f, 2, 1, 1.7f),
+    Blob(Color(0xFF3B2A8F).copy(alpha = 0.15f), 0.90f, 40000, 0.40f, 0.82f, 0.35f, 0.12f, 1, 3, 3.1f),
+    Blob(KurumiRed.copy(alpha = 0.03f), 0.45f, 22000, 0.60f, 0.35f, 0.30f, 0.25f, 3, 2, 4.4f),
 )
 
 /** Slow-moving soft purple light; one instance sits behind the whole NavHost. */
@@ -63,7 +63,7 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
     } else blobs.map { remember { mutableStateOf(0f) } }
 
     Canvas(modifier) {
-        drawRect(KurumiBg)
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF24123A), KurumiBg, KurumiOnAccent)))
         blobs.forEachIndexed { i, b ->
             val a = progress[i].value * 2f * PI.toFloat()
             val center = Offset(

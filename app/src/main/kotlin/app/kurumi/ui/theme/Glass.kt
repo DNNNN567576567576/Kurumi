@@ -128,7 +128,7 @@ fun KurumiChip(
         modifier = modifier
             .clip(shape)
             .background(if (selected) KurumiChipSelected else KurumiGlassFill)
-            .border(1.dp, KurumiEdge, shape)
+            .border(1.dp, if (selected) KurumiViolet else KurumiEdge, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -153,7 +153,7 @@ fun GradientProgress(
     modifier: Modifier = Modifier,
     height: Dp = 3.dp,
     fill: Color = KurumiRed,
-    track: Color = Color.White.copy(alpha = 0.15f),
+    track: Color = KurumiGlassButtonEdge,
 ) {
     val shape = RoundedCornerShape(2.dp)
     Box(

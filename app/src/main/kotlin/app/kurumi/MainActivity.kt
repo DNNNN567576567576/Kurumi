@@ -46,6 +46,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import app.kurumi.ui.theme.KurumiChipSelected
+import app.kurumi.ui.theme.KurumiEdge
+import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.AuroraBackground
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -73,10 +76,8 @@ import app.kurumi.ui.library.LibraryGridScreen
 import app.kurumi.ui.player.PlayerScreen
 import app.kurumi.ui.settings.SettingsScreen
 import app.kurumi.ui.theme.AppBackdrop
-import app.kurumi.ui.theme.KurumiEdge
 import app.kurumi.ui.theme.KurumiInactive
 import app.kurumi.ui.theme.KurumiRed
-import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
 import app.kurumi.ui.theme.KurumiTheme
@@ -256,8 +257,8 @@ private fun GlassNavBar(currentRoute: String?, modifier: Modifier = Modifier, on
             .shadow(12.dp, shape, spotColor = Color(0xFF7C3AED), ambientColor = Color(0xFF7C3AED))
             .clip(shape)
             // no backdrop blur available, so the fill has to hide what scrolls underneath
-            .background(Color(0xFF1A1026).copy(alpha = 0.97f))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
+            .background(KurumiPanelSolid.copy(alpha = 0.97f))
+            .border(1.dp, KurumiEdge, shape),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -276,7 +277,7 @@ private fun GlassNavBar(currentRoute: String?, modifier: Modifier = Modifier, on
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(if (selected) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+                        .background(if (selected) KurumiChipSelected else Color.Transparent)
                         .padding(horizontal = 14.dp, vertical = 4.dp),
                 ) {
                     PixelIcon(

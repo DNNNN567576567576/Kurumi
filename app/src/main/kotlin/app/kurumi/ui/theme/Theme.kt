@@ -16,37 +16,40 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.kurumi.R
 
-// "Aurora glass" palette: purple light behind frosted white-alpha glass.
-val KurumiRed = Color(0xFFD8B4FE) // Accent (lavender): progress, active icons, links
-val KurumiAccentSoft = Color(0xFFE9D5FF) // Selected chip text
-val KurumiOnAccent = Color(0xFF1E1229) // Text/icon on lavender button
-val KurumiButton = Color(0xFFE9D5FF) // Primary button fill
-val KurumiBg = Color(0xFF0D0716) // Aurora base / window tint
-val KurumiSurface = Color(0xFF24172F) // Poster placeholder
-val KurumiSurfaceHigh = Color(0xFF2B1B3A) // Elevated container
-val KurumiPanel = Color(0xFF160C22) // Strong glass fill (used at 78%)
+// Reson and Vesper share these night, violet, and lavender tones.
+val KurumiRed = Color(0xFFB69AFF)
+val KurumiViolet = Color(0xFF7540B8)
+val KurumiAccentSoft = KurumiRed
+val KurumiOnAccent = Color(0xFF07030B)
+val KurumiButton = KurumiRed
+val KurumiBg = Color(0xFF100817)
+val KurumiSurface = Color(0xFF1E1030)
+val KurumiSurfaceHigh = Color(0xFF2A1642)
+val KurumiPanel = Color(0xFF140B1C)
 val KurumiPanelSolid = KurumiPanel
-val KurumiEdge = Color.White.copy(alpha = 0.14f) // Glass hairline
-val KurumiEdgeSoft = Color.White.copy(alpha = 0.12f)
-val KurumiGlassFill = Color.White.copy(alpha = 0.07f)
-val KurumiGlassButton = Color.White.copy(alpha = 0.10f)
-val KurumiGlassButtonEdge = Color.White.copy(alpha = 0.18f)
-val KurumiText = Color(0xFFF3ECFF)
-val KurumiTextDim = Color(0xFFBBB6C1)
-val KurumiInactive = Color(0xFFBBB6C1)
+val KurumiEdge = Color(0xFF33204A)
+val KurumiEdgeSoft = Color(0xFF24163A)
+val KurumiGlassFill = KurumiSurface.copy(alpha = 0.90f)
+val KurumiGlassButton = KurumiSurfaceHigh.copy(alpha = 0.92f)
+val KurumiGlassButtonEdge = Color(0xFF39234C)
+val KurumiText = Color(0xFFF0E8FA)
+val KurumiTextDim = Color(0xFFB9A6D3)
+val KurumiInactive = Color(0xFFA99AB9)
 val KurumiError = Color(0xFFF2A5A5)
-val KurumiChipSelected = Color.White.copy(alpha = 0.18f)
+val KurumiChipSelected = KurumiSurfaceHigh
 
 private val KurumiColors = darkColorScheme(
     primary = KurumiRed,
     onPrimary = KurumiOnAccent,
-    primaryContainer = KurumiSurfaceHigh,
+    primaryContainer = KurumiViolet,
     onPrimaryContainer = KurumiText,
     secondary = KurumiAccentSoft,
     onSecondary = KurumiOnAccent,
     secondaryContainer = KurumiSurfaceHigh,
     onSecondaryContainer = KurumiText,
-    background = Color.Transparent,
+    background = KurumiBg,
+    tertiary = KurumiViolet,
+    onTertiary = KurumiText,
     onBackground = KurumiText,
     surface = KurumiBg,
     onSurface = KurumiText,
