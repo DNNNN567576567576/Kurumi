@@ -441,7 +441,7 @@ private fun PlayerControlsOverlay(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassCircle(size = 44.dp, onClick = onBack) {
+            GlassCircle(size = 40.dp, onClick = onBack) {
                 PixelIcon(painter = painterResource(R.drawable.px_arrow_left),
                     contentDescription = "Back",
                     modifier = Modifier.size(24.dp),
@@ -459,19 +459,19 @@ private fun PlayerControlsOverlay(
                     .padding(horizontal = 14.dp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlassCircle(size = 44.dp, onClick = onOpenTracks) {
+                GlassCircle(size = 40.dp, onClick = onOpenTracks) {
                     PixelIcon(painter = painterResource(R.drawable.px_badge_captions),
                         contentDescription = "Audio & Subtitles",
                         modifier = Modifier.size(24.dp),
                     )
                 }
-                GlassCircle(size = 44.dp, onClick = onOpenSpeed) {
+                GlassCircle(size = 40.dp, onClick = onOpenSpeed) {
                     PixelIcon(painter = painterResource(R.drawable.px_speed_fast),
                         contentDescription = "Playback speed",
                         modifier = Modifier.size(24.dp),
                     )
                 }
-                GlassCircle(size = 44.dp, onClick = onEnterPip) {
+                GlassCircle(size = 40.dp, onClick = onEnterPip) {
                     PixelIcon(painter = painterResource(R.drawable.px_picture_in_picture),
                         contentDescription = "Picture in Picture",
                         modifier = Modifier.size(24.dp),

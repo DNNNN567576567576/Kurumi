@@ -82,6 +82,9 @@ import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
 import app.kurumi.ui.theme.KurumiAccentSoft
+import app.kurumi.ui.theme.fadeIntoAurora
+import app.kurumi.ui.theme.navBarClearance
+import androidx.compose.foundation.layout.fillMaxHeight
 import app.kurumi.ui.theme.KurumiBg
 import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.SectionTitle
@@ -137,7 +140,7 @@ fun HomeScreen(
         }
 
         Column(modifier = Modifier.align(Alignment.TopStart)) {
-            val headerBg by animateColorAsState(if (scrolled) KurumiBg else Color.Transparent, label = "headerBg")
+            val headerBg by animateColorAsState(if (scrolled) KurumiBg.copy(alpha = 0.94f) else Color.Transparent, label = "headerBg")
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -148,7 +151,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 KurumiWordmark(26)
-                GlassCircle(size = 42.dp, onClick = { if (canScan) vm.scanAll() }) {
+                GlassCircle(size = 40.dp, onClick = { if (canScan) vm.scanAll() }) {
                     PixelIcon(
                         painter = painterResource(R.drawable.px_reload),
                         contentDescription = "Scan library",
@@ -186,7 +189,7 @@ private fun HomeContent(
 ) {
     LazyColumn(
         state = listState,
-        contentPadding = PaddingValues(bottom = 32.dp),
+        contentPadding = PaddingValues(bottom = 32.dp + navBarClearance()),
         verticalArrangement = Arrangement.spacedBy(26.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -295,6 +298,7 @@ private fun HeroPage(
                 contentDescription = item.title,
                 modifier = Modifier
                     .fillMaxSize()
+                    .fadeIntoAurora()
                     // scaled up so the parallax shift never exposes an edge
                     .graphicsLayer {
                         translationX = pageOffset * 40.dp.toPx()
@@ -304,14 +308,17 @@ private fun HeroPage(
             )
         }
 
+        // soft scrim behind the text area only
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .fillMaxHeight(0.62f)
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.5f to KurumiBg.copy(alpha = 0.5f),
-                        1f to KurumiBg,
+                        0.3f to KurumiBg.copy(alpha = 0.6f),
+                        1f to KurumiBg.copy(alpha = 0.85f),
                     ),
                 ),
         )
@@ -446,7 +453,7 @@ private fun ContinueWatchingCard(
     onOpenDetails: () -> Unit,
 ) {
     val thumbUrl = entry.episode?.stillUrl ?: entry.item.backdropUrl ?: entry.item.posterUrl
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(18.dp)
     val leftMs = (entry.progress.durationMs - entry.progress.positionMs).coerceAtLeast(0L)
     val leftMin = (leftMs / 60_000L).toInt()
     val left = if (entry.progress.durationMs <= 0L) null else if (leftMin >= 60) "${leftMin / 60}h ${leftMin % 60}m left" else "$leftMin min left"
@@ -464,6 +471,7 @@ private fun ContinueWatchingCard(
             .height(150.dp)
             .clip(shape)
             .background(KurumiSurface)
+            .border(1.dp, KurumiEdge, shape)
             .combinedClickable(interactionSource = source, indication = LocalIndication.current, onClick = onPlay, onLongClick = onOpenDetails),
     ) {
         if (thumbUrl != null) {
@@ -474,16 +482,16 @@ private fun ContinueWatchingCard(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, KurumiBg.copy(alpha = 0.9f)))),
-        )
+        val panelShape = RoundedCornerShape(14.dp)
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(8.dp)
+                .clip(panelShape)
+                .background(Color(0xFF140A23).copy(alpha = 0.55f))
+                .border(1.dp, Color.White.copy(alpha = 0.18f), panelShape)
+                .padding(10.dp),
         ) {
             Text(
                 text = entry.item.title,
@@ -503,7 +511,11 @@ private fun ContinueWatchingCard(
                 )
             }
             Spacer(Modifier.height(8.dp))
-            GradientProgress(fraction = entry.progress.fraction)
+            GradientProgress(
+                fraction = entry.progress.fraction,
+                fill = KurumiAccentSoft,
+                track = Color.White.copy(alpha = 0.18f),
+            )
         }
     }
 }
@@ -544,7 +556,7 @@ fun PosterCard(
     onClick: () -> Unit,
 ) {
     val item = entry.item
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     val source = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
@@ -559,7 +571,7 @@ fun PosterCard(
                 .then(if (sharedElement) Modifier.sharedPoster(item.id) else Modifier)
                 .clip(shape)
                 .background(KurumiSurface)
-                .border(1.dp, KurumiEdge, shape),
+                .border(1.dp, KurumiEdgeSoft, shape),
         ) {
             if (item.posterUrl != null) {
                 ShimmerImage(

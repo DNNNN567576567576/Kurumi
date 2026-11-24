@@ -50,6 +50,7 @@ import app.kurumi.ui.PixelIcon
 import app.kurumi.ui.home.PosterCard
 import app.kurumi.ui.theme.GlassCircle
 import app.kurumi.ui.theme.KurumiPanel
+import app.kurumi.ui.theme.navBarClearance
 import app.kurumi.ui.theme.KurumiChip
 import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.KurumiRed
@@ -94,10 +95,10 @@ fun LibraryGridScreen(
                         onValueChange = vm::updateSearchQuery,
                         placeholder = { Text("Search title, genre, cast", color = KurumiTextDim) },
                         singleLine = true,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(999.dp),
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = KurumiPanelSolid,
-                            unfocusedContainerColor = KurumiPanelSolid,
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
                             focusedTextColor = KurumiText,
@@ -106,11 +107,11 @@ fun LibraryGridScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .glass(RoundedCornerShape(8.dp), solid = true)
+                            .glass(RoundedCornerShape(999.dp))
                             .focusRequester(searchFocus),
                     )
                     Spacer(Modifier.size(10.dp))
-                    GlassCircle(size = 44.dp, onClick = {
+                    GlassCircle(size = 40.dp, onClick = {
                         vm.updateSearchQuery("")
                         searchOpen = false
                     }) {
@@ -139,7 +140,7 @@ fun LibraryGridScreen(
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassCircle(size = 42.dp, onClick = { searchOpen = true }) {
+                        GlassCircle(size = 40.dp, onClick = { searchOpen = true }) {
                             PixelIcon(
                                 painter = painterResource(R.drawable.px_search),
                                 contentDescription = "Search",
@@ -147,7 +148,7 @@ fun LibraryGridScreen(
                             )
                         }
                         Box {
-                            GlassCircle(size = 42.dp, onClick = { showSortMenu = true }) {
+                            GlassCircle(size = 40.dp, onClick = { showSortMenu = true }) {
                                 PixelIcon(
                                     painter = painterResource(R.drawable.px_sort_vertical),
                                     contentDescription = "Sort library",
@@ -178,7 +179,7 @@ fun LibraryGridScreen(
                                 }
                             }
                         }
-                        GlassCircle(size = 42.dp, onClick = { if (canScan) vm.scanAll() }) {
+                        GlassCircle(size = 40.dp, onClick = { if (canScan) vm.scanAll() }) {
                             PixelIcon(
                                 painter = painterResource(R.drawable.px_reload),
                                 contentDescription = "Re-scan library",
@@ -230,7 +231,7 @@ fun LibraryGridScreen(
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 118.dp),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + navBarClearance()),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                     modifier = Modifier.fillMaxSize(),

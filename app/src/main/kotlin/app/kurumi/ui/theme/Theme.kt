@@ -16,39 +16,43 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.kurumi.R
 
-// "Velvet" palette: flat plum surfaces, one lavender accent, hairline edges.
-val KurumiRed = Color(0xFFB794F4) // Accent (primary)
-val KurumiAccentSoft = Color(0xFFC9A8F0) // Small labels, selected chip text
-val KurumiOnAccent = Color(0xFF1E1229) // Text/icon on accent
-val KurumiBg = Color(0xFF160E1F) // App background
-val KurumiSurface = Color(0xFF24172F) // Card surface, poster placeholder
+// "Aurora glass" palette: purple light behind frosted white-alpha glass.
+val KurumiRed = Color(0xFFD8B4FE) // Accent (lavender): progress, active icons, links
+val KurumiAccentSoft = Color(0xFFE9D5FF) // Selected chip text
+val KurumiOnAccent = Color(0xFF1E1229) // Text/icon on lavender button
+val KurumiButton = Color(0xFFE9D5FF) // Primary button fill
+val KurumiBg = Color(0xFF0D0716) // Aurora base / window tint
+val KurumiSurface = Color(0xFF24172F) // Poster placeholder
 val KurumiSurfaceHigh = Color(0xFF2B1B3A) // Elevated container
-val KurumiPanel = Color(0xFF1D1328) // Dialogs, sheets, bars (solid)
+val KurumiPanel = Color(0xFF160C22) // Strong glass fill (used at 78%)
 val KurumiPanelSolid = KurumiPanel
-val KurumiEdge = Color(0xFF33233F) // Hairline border
-val KurumiEdgeSoft = KurumiEdge
-val KurumiText = Color(0xFFF3ECF7)
-val KurumiTextDim = Color(0xFFB6A3C6)
-val KurumiInactive = Color(0xFF7C6889)
+val KurumiEdge = Color.White.copy(alpha = 0.14f) // Glass hairline
+val KurumiEdgeSoft = Color.White.copy(alpha = 0.12f)
+val KurumiGlassFill = Color.White.copy(alpha = 0.07f)
+val KurumiGlassButton = Color.White.copy(alpha = 0.10f)
+val KurumiGlassButtonEdge = Color.White.copy(alpha = 0.18f)
+val KurumiText = Color(0xFFF3ECFF)
+val KurumiTextDim = Color(0xFFB9A6D6)
+val KurumiInactive = Color(0xFFB9A6D6)
 val KurumiError = Color(0xFFF2A5A5)
-val KurumiChipSelected = Color(0xFF2E2140)
+val KurumiChipSelected = Color.White.copy(alpha = 0.18f)
 
 private val KurumiColors = darkColorScheme(
     primary = KurumiRed,
     onPrimary = KurumiOnAccent,
-    primaryContainer = KurumiChipSelected,
+    primaryContainer = KurumiSurfaceHigh,
     onPrimaryContainer = KurumiText,
     secondary = KurumiAccentSoft,
     onSecondary = KurumiOnAccent,
     secondaryContainer = KurumiSurfaceHigh,
     onSecondaryContainer = KurumiText,
-    background = KurumiBg,
+    background = Color.Transparent,
     onBackground = KurumiText,
     surface = KurumiBg,
     onSurface = KurumiText,
     surfaceVariant = KurumiSurface,
     onSurfaceVariant = KurumiTextDim,
-    surfaceContainer = KurumiSurface,
+    surfaceContainer = KurumiPanel,
     surfaceContainerHigh = KurumiSurfaceHigh,
     outline = KurumiEdge,
     outlineVariant = KurumiEdge,

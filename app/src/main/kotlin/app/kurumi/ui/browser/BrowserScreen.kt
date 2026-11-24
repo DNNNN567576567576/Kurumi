@@ -64,6 +64,8 @@ import app.kurumi.ui.theme.KurumiEdge
 import app.kurumi.ui.theme.KurumiOnAccent
 import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.KurumiPanel
+import app.kurumi.ui.theme.KurumiButton
+import app.kurumi.ui.theme.navBarClearance
 import app.kurumi.ui.theme.KurumiPanelSolid
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
@@ -96,7 +98,7 @@ fun BrowserScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
-                    GlassCircle(size = 42.dp, onClick = onBack) {
+                    GlassCircle(size = 40.dp, onClick = onBack) {
                         PixelIcon(
                             painter = painterResource(R.drawable.px_arrow_left),
                             contentDescription = "Back to Library",
@@ -111,7 +113,7 @@ fun BrowserScreen(
                     color = KurumiText,
                     modifier = Modifier.weight(1f),
                 )
-                GlassCircle(size = 42.dp, onClick = vm::reload) {
+                GlassCircle(size = 40.dp, onClick = vm::reload) {
                     PixelIcon(
                         painter = painterResource(R.drawable.px_reload),
                         contentDescription = "Refresh",
@@ -124,17 +126,18 @@ fun BrowserScreen(
             val current = state.current
             if (current != null && current.id != "root") {
                 val section = state.currentSection
-                val pillShape = RoundedCornerShape(8.dp)
+                val pillShape = RoundedCornerShape(999.dp)
                 Row(
                     modifier = Modifier
+                        .padding(bottom = navBarClearance() - 16.dp)
                         .clip(pillShape)
                         .then(
                             if (section != null) {
                                 Modifier
-                                    .background(KurumiPanelSolid)
+                                    .background(KurumiPanel.copy(alpha = 0.78f))
                                     .border(1.dp, KurumiEdge, pillShape)
                             } else {
-                                Modifier.background(KurumiRed)
+                                Modifier.background(KurumiButton)
                             },
                         )
                         .clickable { showSectionDialog = true }
@@ -228,10 +231,10 @@ private fun AssignSectionDialog(
     onRemoveSection: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val dialogShape = RoundedCornerShape(16.dp)
+    val dialogShape = RoundedCornerShape(24.dp)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KurumiPanel,
+        containerColor = KurumiPanel.copy(alpha = 0.92f),
         shape = dialogShape,
         modifier = Modifier.border(1.dp, KurumiEdge, dialogShape),
         titleContentColor = KurumiText,
@@ -325,7 +328,7 @@ private fun FileList(
     onPlay: (DriveItem) -> Unit,
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp + navBarClearance()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items, key = { it.viaShortcutId ?: it.id }) { item ->
@@ -333,7 +336,7 @@ private fun FileList(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glass(RoundedCornerShape(12.dp), solid = true)
+                    .glass(RoundedCornerShape(14.dp))
                     .clickable { if (item.isFolder) onOpen(item) else onPlay(item) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,

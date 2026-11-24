@@ -54,6 +54,7 @@ import app.kurumi.ui.theme.GlassCircle
 import app.kurumi.ui.theme.GlassPill
 import app.kurumi.ui.theme.GradientButton
 import app.kurumi.ui.theme.KurumiEdge
+import app.kurumi.ui.theme.navBarClearance
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
@@ -92,7 +93,7 @@ fun SettingsScreen(
         LazyColumn(
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 48.dp,
+                bottom = padding.calculateBottomPadding() + 48.dp + navBarClearance(),
                 start = 16.dp,
                 end = 16.dp,
             ),
@@ -308,7 +309,7 @@ private fun SettingsCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .glass(RoundedCornerShape(12.dp), solid = true)
+            .glass(RoundedCornerShape(18.dp), solid = true)
             .padding(18.dp),
     ) {
         Text(

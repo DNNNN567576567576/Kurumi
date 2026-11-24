@@ -183,7 +183,7 @@ private fun BannerCard(content: @Composable androidx.compose.foundation.layout.C
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .glass(RoundedCornerShape(12.dp), solid = true)
+            .glass(RoundedCornerShape(18.dp), solid = true)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         content = content,
     )
@@ -230,12 +230,12 @@ fun FixMatchDialog(
     onClearToFilename: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val dialogShape = RoundedCornerShape(16.dp)
+    val dialogShape = RoundedCornerShape(24.dp)
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.border(1.dp, KurumiEdge, dialogShape),
         shape = dialogShape,
-        containerColor = KurumiPanel,
+        containerColor = KurumiPanel.copy(alpha = 0.92f),
         title = {
             Column {
                 Text("Fix Match", style = MaterialTheme.typography.titleLarge, color = KurumiText)
@@ -319,7 +319,7 @@ fun FixMatchDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .glass(RoundedCornerShape(12.dp), solid = true)
+                                        .glass(RoundedCornerShape(18.dp), solid = true)
                                         .clickable { onSelectCandidate(candidate) }
                                         .padding(10.dp),
                                     verticalAlignment = Alignment.Top,
@@ -464,7 +464,7 @@ fun SmallBadge(text: String, highlight: Boolean = false) {
         color = if (highlight) KurumiAccentSoft else KurumiTextDim,
         modifier = Modifier
             .clip(shape)
-            .background(if (highlight) KurumiChipSelected else KurumiPanelSolid)
+            .background(if (highlight) KurumiChipSelected else KurumiGlassFill)
             .border(1.dp, if (highlight) KurumiEdge else KurumiEdge, shape)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     )

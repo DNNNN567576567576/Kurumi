@@ -45,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import app.kurumi.ui.theme.AuroraBackground
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -93,10 +95,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun KurumiRoot(authVm: AuthViewModel = koinViewModel()) {
     val auth by authVm.state.collectAsStateWithLifecycle()
-    when (val s = auth) {
-        AuthState.Checking -> SplashScreen()
-        is AuthState.NeedsSignIn -> SignInScreen(s, onSignIn = authVm::signIn, onConsentResult = authVm::onConsentResult)
-        AuthState.SignedIn -> KurumiNavHost(onSignOut = authVm::signOut)
+    Box(Modifier.fillMaxSize()) {
+        AuroraBackground(Modifier.fillMaxSize())
+        when (val s = auth) {
+            AuthState.Checking -> SplashScreen()
+            is AuthState.NeedsSignIn -> SignInScreen(s, onSignIn = authVm::signIn, onConsentResult = authVm::onConsentResult)
+            AuthState.SignedIn -> KurumiNavHost(onSignOut = authVm::signOut)
+        }
     }
 }
 
@@ -143,26 +148,8 @@ private fun KurumiNavHost(
         Scaffold(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0),
-            bottomBar = {
-                if (showBottomBar) {
-                    GlassNavBar(
-                        currentRoute = currentRoute,
-                        onSelect = { dest ->
-                            nav.navigate(dest.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                    )
-                }
-            },
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else 0.dp),
-            ) {
+        ) { _ ->
+            Box(modifier = Modifier.fillMaxSize()) {
                 SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                 NavHost(
@@ -237,53 +224,74 @@ private fun KurumiNavHost(
                 }
                 }
                 }
+                if (showBottomBar) {
+                    GlassNavBar(
+                        currentRoute = currentRoute,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        onSelect = { dest ->
+                            nav.navigate(dest.route) {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                    )
+                }
             }
         }
     }
 }
 
-/** Bottom bar: hairline top edge, accent for the selected tab. */
+/** Floating glass pill; selected tab gets a soft white pill behind its icon. */
 @Composable
-private fun GlassNavBar(currentRoute: String?, onSelect: (TopDestination) -> Unit) {
-    Column(modifier = Modifier.background(KurumiPanelSolid)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(KurumiEdge),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-        ) {
-            TopDestination.entries.forEach { dest ->
-                val selected = currentRoute == dest.route
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { if (!selected) onSelect(dest) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
+private fun GlassNavBar(currentRoute: String?, modifier: Modifier = Modifier, onSelect: (TopDestination) -> Unit) {
+    val shape = RoundedCornerShape(999.dp)
+    Row(
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
+            .fillMaxWidth()
+            .height(64.dp)
+            .shadow(12.dp, shape, spotColor = Color(0xFF7C3AED), ambientColor = Color(0xFF7C3AED))
+            .clip(shape)
+            // no backdrop blur available, so the fill has to hide what scrolls underneath
+            .background(Color(0xFF1A1026).copy(alpha = 0.97f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
+        horizontalArrangement = Arrangement.SpaceAround,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TopDestination.entries.forEach { dest ->
+            val selected = currentRoute == dest.route
+            val tint = if (selected) Color.White else KurumiInactive
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { if (!selected) onSelect(dest) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (selected) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
                 ) {
                     PixelIcon(
                         painter = painterResource(dest.icon),
                         contentDescription = dest.label,
-                        modifier = Modifier.padding(top = 4.dp).size(24.dp),
-                        tint = if (selected) KurumiRed else KurumiInactive,
-                    )
-                    Text(
-                        text = dest.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected) KurumiRed else KurumiInactive,
-                        modifier = Modifier.padding(top = 3.dp),
+                        modifier = Modifier.size(24.dp),
+                        tint = tint,
                     )
                 }
+                Text(
+                    text = dest.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = tint,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
         }
     }

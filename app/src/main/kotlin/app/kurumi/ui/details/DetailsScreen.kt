@@ -88,6 +88,8 @@ import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
 import app.kurumi.ui.theme.KurumiBg
+import app.kurumi.ui.theme.fadeIntoAurora
+import app.kurumi.ui.theme.navBarClearance
 import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.SectionTitle
 import app.kurumi.ui.theme.glass
@@ -124,7 +126,7 @@ fun DetailsScreen(
             val playTarget = state.primaryPlayTarget
 
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 48.dp),
+                contentPadding = PaddingValues(bottom = 48.dp + navBarClearance()),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 // Hero Backdrop + Poster Header
@@ -138,7 +140,8 @@ fun DetailsScreen(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(320.dp),
+                                    .height(320.dp)
+                                    .fadeIntoAurora(),
                             )
                         }
                         Box(
@@ -148,8 +151,8 @@ fun DetailsScreen(
                                 .background(
                                     Brush.verticalGradient(
                                         0f to Color.Transparent,
-                                        0.4f to KurumiBg.copy(alpha = 0.35f),
-                                        1f to KurumiBg,
+                                        0.4f to KurumiBg.copy(alpha = 0.2f),
+                                        1f to KurumiBg.copy(alpha = 0.45f),
                                     ),
                                 ),
                         )
@@ -366,7 +369,7 @@ fun DetailsScreen(
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .height(112.dp)
-                    .background(Brush.verticalGradient(listOf(KurumiBg.copy(alpha = 0.9f), Color.Transparent))),
+                    .background(Brush.verticalGradient(listOf(KurumiBg.copy(alpha = 0.6f), Color.Transparent))),
             )
             Row(
                 modifier = Modifier
@@ -375,14 +378,14 @@ fun DetailsScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                GlassCircle(size = 44.dp, onClick = onBack) {
+                GlassCircle(size = 40.dp, onClick = onBack) {
                     PixelIcon(
                         painter = painterResource(R.drawable.px_arrow_left),
                         contentDescription = "Back",
                         modifier = Modifier.size(22.dp),
                     )
                 }
-                GlassCircle(size = 44.dp, onClick = vm::openFixMatch) {
+                GlassCircle(size = 40.dp, onClick = vm::openFixMatch) {
                     PixelIcon(
                         painter = painterResource(R.drawable.px_settings_cog),
                         contentDescription = "Fix match",
@@ -471,12 +474,12 @@ private fun DetailsEpisodeCard(
     val completed = progress?.completed == true
     val fraction = progress?.fraction ?: 0f
 
-    val cardShape = RoundedCornerShape(10.dp)
+    val cardShape = RoundedCornerShape(14.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 6.dp)
-            .glass(cardShape, solid = true)
+            .glass(cardShape)
             .clickable(onClick = onPlay),
     ) {
         Row(
