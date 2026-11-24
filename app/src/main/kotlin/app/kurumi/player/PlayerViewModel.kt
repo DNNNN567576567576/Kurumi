@@ -77,6 +77,10 @@ class PlayerViewModel(
     private var countdownJob: Job? = null
     private var lastPersistedAtMs: Long = 0L
 
+    private val prefs = app.getSharedPreferences("player_prefs", android.content.Context.MODE_PRIVATE)
+    // Subtitle preference is applied once per loaded media item so it never fights the user.
+    private var textPrefApplied = false
+
     val player: ExoPlayer = ExoPlayer.Builder(app)
         .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
         .setHandleAudioBecomingNoisy(true)
@@ -116,6 +120,20 @@ class PlayerViewModel(
                 }
 
                 override fun onTracksChanged(tracks: Tracks) {
+                    if (!textPrefApplied && !tracks.isEmpty) {
+                        textPrefApplied = true
+                        // Preferences were set in loadMedia; fall back to the first text track if none got selected.
+                        val firstText = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT }
+                        // only when the user explicitly turned subtitles on; otherwise keep ExoPlayer's default pick
+                        if (prefs.getBoolean(KEY_SUBS_ON, false) && firstText != null &&
+                            tracks.groups.none { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
+                        ) {
+                            trackSelectionParameters = trackSelectionParameters.buildUpon()
+                                .setOverrideForType(TrackSelectionOverride(firstText.mediaTrackGroup, 0))
+                                .build()
+                            return // onTracksChanged fires again with the new selection
+                        }
+                    }
                     refreshTrackOptions(tracks)
                 }
 
@@ -166,6 +184,17 @@ class PlayerViewModel(
                 .setSubtitleConfigurations(subtitleConfigs)
                 .build()
 
+            // Preferences instead of per-group overrides, which don't carry across files.
+            textPrefApplied = false
+            val speed = prefs.getFloat(KEY_SPEED, 1f).coerceIn(0.25f, 3.0f)
+            player.setPlaybackSpeed(speed)
+            _state.update { it.copy(playbackSpeed = speed) }
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !prefs.getBoolean(KEY_SUBS_ON, true))
+                .setPreferredTextLanguage(prefs.getString(KEY_SUBS_LANG, null))
+                .build()
+
             player.setMediaItem(mediaItem, ctx.resumePositionMs)
             player.playWhenReady = true
             player.prepare()
@@ -200,6 +229,7 @@ class PlayerViewModel(
     fun setPlaybackSpeed(speed: Float) {
         val clamped = speed.coerceIn(0.25f, 3.0f)
         player.setPlaybackSpeed(clamped)
+        prefs.edit().putFloat(KEY_SPEED, clamped).apply()
         _state.update { it.copy(playbackSpeed = clamped) }
     }
 
@@ -220,6 +250,7 @@ class PlayerViewModel(
                 .clearOverridesOfType(C.TRACK_TYPE_TEXT)
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                 .build()
+            prefs.edit().putBoolean(KEY_SUBS_ON, false).apply()
             _state.update { it.copy(subtitlesDisabled = true) }
         } else {
             val groups = player.currentTracks.groups
@@ -229,6 +260,9 @@ class PlayerViewModel(
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                 .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, option.trackIndex))
                 .build()
+            prefs.edit().putBoolean(KEY_SUBS_ON, true)
+                .putString(KEY_SUBS_LANG, group.mediaTrackGroup.getFormat(option.trackIndex).language)
+                .apply()
             _state.update { it.copy(subtitlesDisabled = false) }
         }
     }
@@ -388,3 +422,7 @@ class PlayerViewModel(
         }
     }
 }
+
+private const val KEY_SPEED = "speed"
+private const val KEY_SUBS_ON = "subs_on"
+private const val KEY_SUBS_LANG = "subs_lang"

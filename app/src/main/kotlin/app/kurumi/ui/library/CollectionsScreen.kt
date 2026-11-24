@@ -149,7 +149,11 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
         LibraryTabs(shelf, driveItems.size, onSelect)
         if (searching) OutlinedTextField(query, { query = it }, singleLine = true,
             placeholder = { Text("Search saved titles") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-        val visible = titles.filter { it.shelf == shelf && it.title.contains(query.trim(), true) }
+        var playableOnly by rememberSaveable { mutableStateOf(false) }
+        app.kurumi.ui.theme.KurumiChip("Playable only", playableOnly, { playableOnly = !playableOnly },
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp), app.kurumi.R.drawable.px_play)
+        val visible = titles.filter { it.shelf == shelf && it.title.contains(query.trim(), true) &&
+            (!playableOnly || drive.match(it) != null) }
         val grid = key(shelf) { rememberLazyGridState() }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(138.dp), state = grid,
@@ -195,6 +199,12 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else Text(title.title, Modifier.padding(12.dp), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.titleMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                        if (owned != null) app.kurumi.ui.theme.GlassBadge(Modifier.align(Alignment.TopStart).padding(6.dp)) {
+                            app.kurumi.ui.PixelIcon(androidx.compose.ui.res.painterResource(app.kurumi.R.drawable.px_play),
+                                null, Modifier.size(12.dp), tint = KurumiRed)
+                            Spacer(Modifier.width(4.dp))
+                            Text("On Drive", style = MaterialTheme.typography.labelSmall, color = KurumiRed)
+                        }
                     }
                     Text(title.title, Modifier.clickable(onClick = open).padding(top = 6.dp),
                         style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
