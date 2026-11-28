@@ -64,13 +64,15 @@ import app.kurumi.ui.theme.KurumiEdge
 import app.kurumi.ui.theme.KurumiOnAccent
 import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.KurumiPanel
-import app.kurumi.ui.theme.KurumiButton
-import app.kurumi.ui.theme.navBarClearance
-import app.kurumi.ui.theme.KurumiPanelSolid
+import app.kurumi.ui.theme.navBarInset
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
 import app.kurumi.ui.theme.glass
+import app.kurumi.ui.theme.hardShadow
+import app.kurumi.ui.theme.VcrKey
+import app.kurumi.ui.theme.KurumiBg
+import androidx.compose.ui.unit.sp
 import org.koin.androidx.compose.koinViewModel
 import java.util.Locale
 
@@ -101,7 +103,7 @@ fun BrowserScreen(
                     GlassCircle(size = 40.dp, onClick = onBack) {
                         PixelIcon(
                             painter = painterResource(R.drawable.px_arrow_left),
-                            contentDescription = "Back to Library",
+                            contentDescription = "Back",
                             modifier = Modifier.size(22.dp),
                         )
                     }
@@ -126,42 +128,13 @@ fun BrowserScreen(
             val current = state.current
             if (current != null && current.id != "root") {
                 val section = state.currentSection
-                val pillShape = RoundedCornerShape(999.dp)
-                Row(
-                    modifier = Modifier
-                        .padding(bottom = navBarClearance() - 16.dp)
-                        .clip(pillShape)
-                        .then(
-                            if (section != null) {
-                                Modifier
-                                    .background(KurumiPanel.copy(alpha = 0.78f))
-                                    .border(1.dp, KurumiEdge, pillShape)
-                            } else {
-                                Modifier.background(KurumiButton)
-                            },
-                        )
-                        .clickable { showSectionDialog = true }
-                        .padding(horizontal = 20.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PixelIcon(
-                        painter = painterResource(if (section != null) R.drawable.px_check else R.drawable.px_folder),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = if (section != null) KurumiText else KurumiOnAccent,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        if (section != null) {
-                            "Section: ${section.type.displayName}"
-                        } else {
-                            "Set library section"
-                        },
-                        color = if (section != null) KurumiText else KurumiOnAccent,
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
+                VcrKey(
+                    label = if (section != null) "Section: ${section.type.displayName}" else "Set library section",
+                    onClick = { showSectionDialog = true },
+                    modifier = Modifier.padding(bottom = navBarInset()),
+                    icon = painterResource(if (section != null) R.drawable.px_check else R.drawable.px_folder),
+                    primary = section == null,
+                )
             }
         },
     ) { padding ->
@@ -223,10 +196,10 @@ private fun AssignSectionDialog(
     onRemoveSection: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val dialogShape = RoundedCornerShape(24.dp)
+    val dialogShape = RoundedCornerShape(3.dp)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KurumiPanel.copy(alpha = 0.92f),
+        containerColor = KurumiSurface,
         shape = dialogShape,
         modifier = Modifier.border(1.dp, KurumiEdge, dialogShape),
         titleContentColor = KurumiText,
@@ -234,8 +207,8 @@ private fun AssignSectionDialog(
         title = {
             Text(
                 "Assign \"$folderName\" to Library",
+                style = MaterialTheme.typography.titleMedium,
                 color = KurumiText,
-                fontWeight = FontWeight.SemiBold,
             )
         },
         text = {
@@ -259,12 +232,7 @@ private fun AssignSectionDialog(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Spacer(Modifier.weight(1f))
-                            Text(
-                                type.displayName,
-                                color = KurumiText,
-                                fontWeight = FontWeight.SemiBold,
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                            app.kurumi.ui.theme.KeyLabel(type.displayName)
                             Spacer(Modifier.weight(1f))
                         }
                     }
@@ -320,7 +288,7 @@ private fun FileList(
     onPlay: (DriveItem) -> Unit,
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp + navBarClearance()),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 80.dp + navBarInset()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items, key = { it.viaShortcutId ?: it.id }) { item ->
@@ -328,7 +296,8 @@ private fun FileList(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glass(RoundedCornerShape(14.dp))
+                    .hardShadow(3.dp, 3.dp)
+                    .glass()
                     .clickable { if (item.isFolder) onOpen(item) else onPlay(item) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -336,8 +305,9 @@ private fun FileList(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(KurumiSurface),
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(KurumiBg)
+                        .border(1.dp, KurumiEdge, RoundedCornerShape(2.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     val rowIcon = if (item.isFolder) {
@@ -357,20 +327,20 @@ private fun FileList(
                         item.name,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.SemiBold,
                         color = KurumiText,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontSize = 14.sp,
                     )
                     when {
                         section != null -> Text(
                             "Library Section · ${section.type.displayName}",
                             color = KurumiRed,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.bodySmall,
                         )
                         item.size != null -> Text(
                             formatSize(item.size!!),
                             color = KurumiTextDim,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }

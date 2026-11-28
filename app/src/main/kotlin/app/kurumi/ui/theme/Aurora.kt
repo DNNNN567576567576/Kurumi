@@ -1,6 +1,5 @@
 package app.kurumi.ui.theme
 
-import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
@@ -26,7 +26,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlin.random.Random
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -41,20 +47,19 @@ private class Blob(
     val phase: Float,
 )
 
+private class Star(val x: Float, val y: Float, val radiusDp: Float, val alpha: Float)
+
 private val blobs = listOf(
-    Blob(KurumiAuroraViolet.copy(alpha = 0.40f), 0.95f, 31000, 0.25f, 0.18f, 0.30f, 0.14f, 1, 2, 0f),
-    Blob(KurumiAuroraPink.copy(alpha = 0.27f), 0.90f, 37000, 0.75f, 0.50f, 0.28f, 0.18f, 2, 1, 1.7f),
-    Blob(Color(0xFF3B2A8F).copy(alpha = 0.15f), 0.90f, 40000, 0.40f, 0.82f, 0.35f, 0.12f, 1, 3, 3.1f),
-    Blob(KurumiRed.copy(alpha = 0.03f), 0.45f, 22000, 0.60f, 0.35f, 0.30f, 0.25f, 3, 2, 4.4f),
+    Blob(KurumiAuroraViolet.copy(alpha = 0.16f), 0.95f, 31000, 0.25f, 0.18f, 0.30f, 0.14f, 1, 2, 0f),
+    Blob(KurumiAuroraPink.copy(alpha = 0.11f), 0.90f, 37000, 0.75f, 0.50f, 0.28f, 0.18f, 2, 1, 1.7f),
+    Blob(Color(0xFF3B2A8F).copy(alpha = 0.06f), 0.90f, 40000, 0.40f, 0.82f, 0.35f, 0.12f, 1, 3, 3.1f),
+    Blob(KurumiRed.copy(alpha = 0.012f), 0.45f, 22000, 0.60f, 0.35f, 0.30f, 0.25f, 3, 2, 4.4f),
 )
 
 /** Slow-moving soft purple light; one instance sits behind the whole NavHost. */
 @Composable
 fun AuroraBackground(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val animate = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
-    }
+    val animate = !rememberReducedMotion()
     val progress: List<State<Float>> = if (animate) {
         val t = rememberInfiniteTransition(label = "aurora")
         blobs.map { b ->
@@ -62,8 +67,12 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
         }
     } else blobs.map { remember { mutableStateOf(0f) } }
 
+    val stars = remember {
+        val r = Random(7)
+        List(70) { Star(r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat(), 0.12f + r.nextFloat() * 0.33f) }
+    }
     Canvas(modifier) {
-        drawRect(Brush.verticalGradient(listOf(Color(0xFF24123A), KurumiBg, KurumiOnAccent)))
+        drawRect(KurumiBg)
         blobs.forEachIndexed { i, b ->
             val a = progress[i].value * 2f * PI.toFloat()
             val center = Offset(
@@ -73,6 +82,7 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
             val r = size.width * b.radiusFactor
             drawCircle(Brush.radialGradient(listOf(b.color, Color.Transparent), center, r), r, center)
         }
+        stars.forEach { drawCircle(KurumiRed.copy(alpha = it.alpha), it.radiusDp.dp.toPx(), Offset(it.x * size.width, it.y * size.height)) }
     }
 }
 
@@ -87,6 +97,32 @@ fun Modifier.fadeIntoAurora(): Modifier = this
         )
     }
 
-/** Bottom padding for scrollables so the floating nav bar never covers the last items. */
+/** Bottom system navigation-bar inset, for scrollables under edge-to-edge. */
 @Composable
-fun navBarClearance(): Dp = 96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+fun navBarInset(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+/** Non-interactive VHS scanlines (1dp line every 3dp, 10% black) + vignette; draw above all content. Tile built once. */
+@Composable
+fun CinemaOverlay(modifier: Modifier = Modifier) {
+    val density = LocalDensity.current.density
+    val scanlines = remember(density) {
+        val h = (3 * density).roundToInt().coerceAtLeast(3)
+        val line = density.roundToInt().coerceAtLeast(1)
+        val px = IntArray(h) { if (it < line) (26 shl 24) else 0 } // alpha 26/255 = 0.10 black
+        ShaderBrush(
+            ImageShader(
+                android.graphics.Bitmap.createBitmap(px, 1, h, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap(),
+                TileMode.Repeated, TileMode.Repeated,
+            ),
+        )
+    }
+    Canvas(modifier.fillMaxSize()) {
+        drawRect(
+            Brush.radialGradient(
+                0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f),
+                center = center, radius = 0.75f * maxOf(size.width, size.height),
+            ),
+        )
+        drawRect(scanlines)
+    }
+}

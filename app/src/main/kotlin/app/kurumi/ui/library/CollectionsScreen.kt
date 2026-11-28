@@ -1,10 +1,10 @@
 package app.kurumi.ui.library
 
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import app.kurumi.ui.theme.KurumiEdgeSoft
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiTextDim
 import androidx.compose.foundation.clickable
@@ -18,6 +18,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
+import app.kurumi.R
+import androidx.compose.ui.res.painterResource
+import app.kurumi.ui.theme.VcrKey
+import app.kurumi.ui.theme.SealStamp
+import app.kurumi.ui.theme.VhsBox
+import app.kurumi.ui.theme.spineColorFor
+import java.util.Locale
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -26,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kurumi.core.metadata.MetadataMatcher
@@ -39,7 +47,7 @@ import app.kurumi.core.model.MediaItem
 import app.kurumi.data.SavedTitle
 import app.kurumi.data.Shelf
 import app.kurumi.data.TitleLists
-import app.kurumi.ui.theme.navBarClearance
+import app.kurumi.ui.theme.navBarInset
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 
@@ -55,7 +63,13 @@ fun TitleListActions(item: MediaItem) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.weight(1f)) {
-            ActionPill(if (saved != null) "✓  ${saved.shelf.label}" else "+  Add to list") { menu = true }
+            VcrKey(
+                label = saved?.shelf?.label ?: "Add to list",
+                onClick = { menu = true },
+                modifier = Modifier.fillMaxWidth(),
+                icon = painterResource(if (saved != null) R.drawable.px_check else R.drawable.px_plus),
+                primary = false,
+            )
             DropdownMenu(menu, { menu = false }) {
                 app.kurumi.data.visibleShelves.forEach { shelf ->
                     DropdownMenuItem(text = { Text(shelf.label) }, onClick = {
@@ -66,43 +80,28 @@ fun TitleListActions(item: MediaItem) {
             }
         }
         Box(Modifier.weight(1f)) {
-            ActionPill("IMDb") { ImdbActivity.open(context, entry.copy(driveItemId = item.id, isSeries = item.isSeries)) }
+            VcrKey(
+                label = "IMDb",
+                onClick = { ImdbActivity.open(context, entry.copy(driveItemId = item.id, isSeries = item.isSeries)) },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
         }
     }
 }
 
 @Composable
-private fun ActionPill(label: String, onClick: () -> Unit) {
-    app.kurumi.ui.theme.GlassPill(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-            color = app.kurumi.ui.theme.KurumiText, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-internal fun LibraryTabs(selected: Shelf?, driveCount: Int, onSelect: (Shelf?) -> Unit) {
+internal fun LibraryTabs(selected: Shelf?, driveCount: Int, horizontalInset: Dp = 16.dp, onSelect: (Shelf?) -> Unit) {
     val titles by koinInject<TitleLists>().titles.collectAsStateWithLifecycle()
     val tabs = listOf(null to "On Drive", Shelf.WANT to "Watchlist", Shelf.LIKED to "Liked")
-    LazyRow(Modifier.fillMaxWidth().selectableGroup(), contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyRow(Modifier.fillMaxWidth().selectableGroup(), contentPadding = PaddingValues(horizontal = horizontalInset, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(tabs) { (shelf, label) ->
-            val active = selected == shelf
-            Box(Modifier.heightIn(min = 48.dp).selectable(selected = active, role = Role.Tab, onClick = { onSelect(shelf) })
-                .padding(horizontal = 2.dp), contentAlignment = Alignment.Center) {
-                val count = if (shelf == null) driveCount else titles.count { it.shelf == shelf }
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(label, style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = if (active) KurumiRed else KurumiTextDim)
-                    Text(" $count", style = MaterialTheme.typography.labelSmall, color = KurumiTextDim,
-                        modifier = Modifier.padding(bottom = 1.dp))
-                }
-                if (active) Spacer(Modifier.align(Alignment.BottomStart).width(22.dp).height(3.dp)
-                    .background(KurumiRed, RoundedCornerShape(2.dp)))
-            }
+            val count = if (shelf == null) driveCount else titles.count { it.shelf == shelf }
+            app.kurumi.ui.theme.KurumiChip("$label $count", selected == shelf, { onSelect(shelf) },
+                Modifier.semantics { role = Role.Tab })
         }
     }
-    HorizontalDivider(color = KurumiEdgeSoft)
 }
 
 private val trailingYear = Regex(""" \((\d{4})\)$""")
@@ -146,7 +145,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
                 app.kurumi.ui.PixelIcon(androidx.compose.ui.res.painterResource(app.kurumi.R.drawable.px_plus), "Add title")
             }
         }
-        LibraryTabs(shelf, driveItems.size, onSelect)
+        LibraryTabs(shelf, driveItems.size, onSelect = onSelect)
         if (searching) OutlinedTextField(query, { query = it }, singleLine = true,
             placeholder = { Text("Search saved titles") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         var playableOnly by rememberSaveable { mutableStateOf(false) }
@@ -157,7 +156,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
         val grid = key(shelf) { rememberLazyGridState() }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(138.dp), state = grid,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = navBarClearance()),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = navBarInset()),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -192,21 +191,20 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
                 }
                 val open = { if (owned != null) onOpenDetails(owned.id) else ImdbActivity.open(context, title) }
                 Column {
-                    Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = open),
-                        contentAlignment = Alignment.Center) {
+                    VhsBox(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clickable(onClick = open), spineColorFor(title.id)) {
                         if (cover != null) AsyncImage(model = cover, contentDescription = title.title,
-                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        else Text(title.title, Modifier.padding(12.dp), textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = app.kurumi.ui.theme.KurumiDuotone)
+                        else Text(title.title, Modifier.align(Alignment.Center).padding(12.dp), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.titleMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                        if (owned != null) app.kurumi.ui.theme.GlassBadge(Modifier.align(Alignment.TopStart).padding(6.dp)) {
+                        title.imdbRating?.let { SealStamp("%.1f".format(Locale.US, it), 28.dp, Modifier.align(Alignment.TopEnd).padding(5.dp)) }
+                        if (owned != null) app.kurumi.ui.theme.GlassBadge(Modifier.align(Alignment.BottomStart).padding(6.dp)) {
                             app.kurumi.ui.PixelIcon(androidx.compose.ui.res.painterResource(app.kurumi.R.drawable.px_play),
                                 null, Modifier.size(12.dp), tint = KurumiRed)
                             Spacer(Modifier.width(4.dp))
                             Text("On Drive", style = MaterialTheme.typography.labelSmall, color = KurumiRed)
                         }
                     }
-                    Text(title.title, Modifier.clickable(onClick = open).padding(top = 6.dp),
+                    Text(title.title, Modifier.clickable(onClick = open).padding(top = 10.dp),
                         style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     val summary = listOfNotNull((title.year ?: owned?.year)?.toString(),
                         title.imdbRating?.let { "IMDb $it" }, owned?.let { "On Drive" }).joinToString(" · ")

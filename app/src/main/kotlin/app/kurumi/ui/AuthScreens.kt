@@ -36,32 +36,37 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kurumi.R
 import app.kurumi.auth.AuthState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import app.kurumi.ui.theme.GradientButton
+import app.kurumi.ui.theme.KurumiDisplay
+import app.kurumi.ui.theme.OsdText
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiEdge
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiTextDim
 
+private val WordmarkShadow = Shadow(KurumiEdge, Offset(4f, 4f), blurRadius = 0f)
+
 @Composable
 fun KurumiWordmark(size: Int = 28) {
     Text(
-        text = "Kurumi",
-        fontFamily = app.kurumi.ui.theme.DisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = (size * 1.1f).sp,
-        color = KurumiText,
+        text = "KURUMI",
+        fontFamily = KurumiDisplay,
+        fontWeight = FontWeight.Normal,
+        fontSize = size.sp,
+        color = KurumiRed,
+        style = LocalTextStyle.current.copy(shadow = WordmarkShadow),
     )
 }
 
+/** Wordmark with its tagline underneath. */
 @Composable
-private fun TitleText(text: String, fontSize: Int) {
-    Text(
-        text = text,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = fontSize.sp,
-        textAlign = TextAlign.Center,
-        color = KurumiText,
-    )
+private fun WordmarkBlock(size: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        KurumiWordmark(size)
+        OsdText("MIDNIGHT VIDEO", KurumiTextDim)
+    }
 }
 
 @Composable
@@ -74,7 +79,7 @@ fun SplashScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            TitleText("Kurumi", 40)
+            WordmarkBlock(44)
             Text(
                 text = "Your movies and shows, from Google Drive",
                 color = KurumiTextDim,
@@ -106,7 +111,7 @@ fun SignInScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            TitleText("Kurumi", 44)
+            WordmarkBlock(48)
             Text(
                 "Your movies, shows and anime, streamed straight from your cloud storage.",
                 style = MaterialTheme.typography.bodyMedium,

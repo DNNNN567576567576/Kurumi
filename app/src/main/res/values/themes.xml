@@ -5,7 +5,6 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
-    <!-- Must match KurumiBg/KurumiRed in Theme.kt -->
-    <color name="kurumi_bg">#FF100817</color>
-    <color name="kurumi_red">#FFB69AFF</color>
+    <!-- Must match KurumiBg in Theme.kt -->
+    <color name="kurumi_bg">#FF0B0716</color>
 </resources>

@@ -573,12 +573,7 @@ private fun PlayerControlsOverlay(
                 ) {
                     if (state.playbackSpeed != 1.0f) {
                         GlassPill(onClick = onOpenSpeed) {
-                            Text(
-                                text = "${state.playbackSpeed}x",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = KurumiRed,
-                            )
+                            app.kurumi.ui.theme.KeyLabel("${state.playbackSpeed}x")
                         }
                     }
                     if (state.nextEpisode != null) {
@@ -588,7 +583,7 @@ private fun PlayerControlsOverlay(
                                 modifier = Modifier.size(20.dp),
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("Next Episode", color = KurumiText, fontWeight = FontWeight.SemiBold)
+                            app.kurumi.ui.theme.KeyLabel("Next Episode")
                         }
                     }
                 }

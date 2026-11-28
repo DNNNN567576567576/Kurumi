@@ -71,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kurumi.R
@@ -84,7 +85,6 @@ import app.kurumi.core.repository.ScanState
 import app.kurumi.core.ui.FixMatchUiState
 import app.kurumi.core.ui.LibraryUiState
 import app.kurumi.core.ui.LibraryViewModel
-import app.kurumi.ui.KurumiWordmark
 import app.kurumi.ui.theme.ShimmerImage
 import org.koin.androidx.compose.koinViewModel
 import java.util.Locale
@@ -93,11 +93,12 @@ import java.util.Locale
 fun ScanStatusBanner(
     scanState: ScanState,
     onRetry: () -> Unit,
+    horizontalInset: Dp = 16.dp,
 ) {
     when (scanState) {
         ScanState.Idle -> Unit
         is ScanState.Scanning -> {
-            BannerCard {
+            BannerCard(horizontalInset) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -121,13 +122,12 @@ fun ScanStatusBanner(
                     trackColor = KurumiEdge,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp)),
+                        .height(3.dp),
                 )
             }
         }
         is ScanState.EnrichingMetadata -> {
-            BannerCard {
+            BannerCard(horizontalInset) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -156,7 +156,7 @@ fun ScanStatusBanner(
             }
         }
         is ScanState.Error -> {
-            BannerCard {
+            BannerCard(horizontalInset) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -178,12 +178,12 @@ fun ScanStatusBanner(
 }
 
 @Composable
-private fun BannerCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun BannerCard(horizontalInset: Dp, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .glass(RoundedCornerShape(18.dp), solid = true)
+            .padding(horizontal = horizontalInset, vertical = 8.dp)
+            .glass()
             .padding(horizontal = 14.dp, vertical = 12.dp),
         content = content,
     )
@@ -195,7 +195,7 @@ fun PosterThumbnail(
     isSeries: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(2.dp)
     Box(
         modifier = modifier
             .size(width = 64.dp, height = 96.dp)
@@ -230,12 +230,12 @@ fun FixMatchDialog(
     onClearToFilename: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val dialogShape = RoundedCornerShape(24.dp)
+    val dialogShape = RoundedCornerShape(3.dp)
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.border(1.dp, KurumiEdge, dialogShape),
         shape = dialogShape,
-        containerColor = KurumiPanel.copy(alpha = 0.92f),
+        containerColor = KurumiSurface,
         title = {
             Column {
                 Text("Fix Match", style = MaterialTheme.typography.titleLarge, color = KurumiText)
@@ -258,7 +258,7 @@ fun FixMatchDialog(
                     onValueChange = onQueryChange,
                     label = { Text("Search title") },
                     singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(3.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = KurumiRed,
                         unfocusedBorderColor = KurumiEdge,
@@ -319,7 +319,7 @@ fun FixMatchDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .glass(RoundedCornerShape(18.dp), solid = true)
+                                        .glass()
                                         .clickable { onSelectCandidate(candidate) }
                                         .padding(10.dp),
                                     verticalAlignment = Alignment.Top,
@@ -348,22 +348,7 @@ fun FixMatchDialog(
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             SmallBadge(candidate.provider.name, highlight = true)
-                                            candidate.rating?.let { r ->
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    PixelIcon(
-                                                        painter = painterResource(R.drawable.px_star),
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(12.dp),
-                                                    )
-                                                    Spacer(Modifier.width(3.dp))
-                                                    Text(
-                                                        text = String.format(Locale.US, "%.1f", r),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = KurumiText,
-                                                    )
-                                                }
-                                            }
+                                            candidate.rating?.let { r -> SealStamp(String.format(Locale.US, "%.1f", r), 28.dp) }
                                         }
                                         candidate.overview?.let { ov ->
                                             Spacer(Modifier.height(4.dp))
@@ -409,22 +394,7 @@ fun MetaBadgesRow(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         typeBadge?.let { SmallBadge(it, highlight = true) }
-        rating?.let { r ->
-            GlassBadge {
-                PixelIcon(
-                    painter = painterResource(R.drawable.px_star),
-                    contentDescription = null,
-                    modifier = Modifier.size(12.dp),
-                )
-                Spacer(Modifier.width(3.dp))
-                Text(
-                    text = String.format(Locale.US, "%.1f", r),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = KurumiText,
-                )
-            }
-        }
+        rating?.let { r -> SealStamp(String.format(Locale.US, "%.1f", r), 28.dp) }
         resolution?.uppercase()?.let { SmallBadge(it) }
         releaseGroup?.let { SmallBadge(it) }
         if (hasSubtitles) {
@@ -456,17 +426,16 @@ fun MetaBadgesRow(
 
 @Composable
 fun SmallBadge(text: String, highlight: Boolean = false) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(2.dp)
     Text(
-        text = text,
+        text = text.uppercase(),
         style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = if (highlight) KurumiAccentSoft else KurumiTextDim,
+        color = if (highlight) KurumiRed else KurumiTextDim,
         modifier = Modifier
             .clip(shape)
-            .background(if (highlight) KurumiChipSelected else KurumiGlassFill)
-            .border(1.dp, if (highlight) KurumiEdge else KurumiEdge, shape)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .background(KurumiBg)
+            .border(1.dp, KurumiEdge, shape)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
 
@@ -509,7 +478,7 @@ fun EmptyLibraryState(
             }
             secondaryAction?.let { (label, onClick) ->
                 GlassPill(onClick = onClick) {
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = KurumiText)
+                    app.kurumi.ui.theme.KeyLabel(label)
                 }
             }
         }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -54,11 +58,13 @@ import app.kurumi.ui.theme.GlassCircle
 import app.kurumi.ui.theme.GlassPill
 import app.kurumi.ui.theme.GradientButton
 import app.kurumi.ui.theme.KurumiEdge
-import app.kurumi.ui.theme.navBarClearance
+import app.kurumi.ui.theme.navBarInset
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
 import app.kurumi.ui.theme.glass
+import app.kurumi.ui.theme.hardShadow
+import app.kurumi.ui.theme.VcrKey
 import org.koin.androidx.compose.koinViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -68,6 +74,7 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     onOpenBrowser: () -> Unit,
+    onBack: () -> Unit,
     onSignOut: () -> Unit,
     vm: SettingsViewModel = koinViewModel(),
 ) {
@@ -82,18 +89,26 @@ fun SettingsScreen(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            Text(
-                "Settings",
-                style = MaterialTheme.typography.titleLarge,
-                color = KurumiText,
-                modifier = Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp),
-            )
+            Row(
+                modifier = Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassCircle(size = 40.dp, onClick = onBack) {
+                    PixelIcon(
+                        painter = painterResource(R.drawable.px_arrow_left),
+                        contentDescription = "Back",
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Text("Settings", style = MaterialTheme.typography.titleLarge, color = KurumiText)
+            }
         },
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 48.dp + navBarClearance(),
+                bottom = padding.calculateBottomPadding() + 48.dp + navBarInset(),
                 start = 16.dp,
                 end = 16.dp,
             ),
@@ -129,18 +144,28 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        GlassPill(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
-                            Spacer(Modifier.weight(1f))
-                            PixelIcon(
-                                painter = painterResource(R.drawable.px_logout),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text("Sign out", color = KurumiText, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.weight(1f))
-                        }
+                        VcrKey("Sign out", onSignOut, Modifier.fillMaxWidth(), painterResource(R.drawable.px_logout), primary = false)
                     }
+                }
+            }
+
+            item(key = "folders_card") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .hardShadow(3.dp, 3.dp)
+                        .glass()
+                        .clickable(onClick = onOpenBrowser)
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Image(ImageBitmap.imageResource(R.drawable.nav_folder), null, Modifier.size(28.dp), filterQuality = FilterQuality.None)
+                    Column(Modifier.weight(1f)) {
+                        Text("Folders", style = MaterialTheme.typography.titleMedium, color = KurumiText)
+                        Text("Browse your Drive and set library sections", style = MaterialTheme.typography.bodySmall, color = KurumiTextDim)
+                    }
+                    PixelIcon(painterResource(R.drawable.px_chevron_right), null, Modifier.size(22.dp))
                 }
             }
 
@@ -161,37 +186,16 @@ fun SettingsScreen(
                                 enabled = canScan,
                                 modifier = Modifier.weight(1f),
                             )
-                            GlassPill(
+                            VcrKey(
+                                label = "Re-scan",
                                 onClick = { if (canScan) vm.scanAll() },
                                 modifier = Modifier.weight(1f),
-                            ) {
-                                Spacer(Modifier.weight(1f))
-                                PixelIcon(
-                                    painter = painterResource(R.drawable.px_reload),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "Re-scan",
-                                    color = if (canScan) KurumiText else KurumiTextDim,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Spacer(Modifier.weight(1f))
-                            }
+                                icon = painterResource(R.drawable.px_reload),
+                                primary = false,
+                            )
                         }
 
-                        GlassPill(onClick = onOpenBrowser, modifier = Modifier.fillMaxWidth()) {
-                            Spacer(Modifier.weight(1f))
-                            PixelIcon(
-                                painter = painterResource(R.drawable.px_plus),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text("Add folder from Drive", color = KurumiText, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.weight(1f))
-                        }
+                        VcrKey("Add folder from Drive", onOpenBrowser, Modifier.fillMaxWidth(), painterResource(R.drawable.px_plus), primary = false)
 
                         if (state.sections.isNotEmpty()) {
                             HorizontalDivider(color = KurumiEdge)
@@ -222,7 +226,7 @@ fun SettingsScreen(
                             label = { Text("TMDB read token or v3 API key") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(3.dp),
                             colors = kurumiFieldColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -231,7 +235,7 @@ fun SettingsScreen(
                             onValueChange = { langDraft = it },
                             label = { Text("Metadata language (e.g. en-US, ja-JP, ka-GE)") },
                             singleLine = true,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(3.dp),
                             colors = kurumiFieldColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -248,15 +252,7 @@ fun SettingsScreen(
                                 },
                                 icon = R.drawable.px_settings_cog,
                             )
-                            GlassPill(onClick = vm::retryUnmatchedMetadata) {
-                                PixelIcon(
-                                    painter = painterResource(R.drawable.px_reload),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text("Match unmatched", color = KurumiText, fontWeight = FontWeight.SemiBold)
-                            }
+                            VcrKey("Match unmatched", vm::retryUnmatchedMetadata, icon = painterResource(R.drawable.px_reload), primary = false)
                         }
                         savedBanner?.let { msg ->
                             Text(msg, style = MaterialTheme.typography.labelSmall, color = KurumiRed)
@@ -299,13 +295,13 @@ private fun SettingsCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .glass(RoundedCornerShape(18.dp), solid = true)
+            .hardShadow(3.dp, 3.dp)
+            .glass()
             .padding(18.dp),
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
             color = KurumiText,
         )
         Spacer(Modifier.height(14.dp))

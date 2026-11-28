@@ -72,49 +72,34 @@ import app.kurumi.core.ui.DetailsUiState
 import app.kurumi.core.ui.DetailsViewModel
 import app.kurumi.ui.library.FixMatchDialog
 import app.kurumi.ui.library.MetaBadgesRow
-import app.kurumi.ui.library.PosterThumbnail
 import app.kurumi.ui.library.SmallBadge
 import app.kurumi.ui.library.formatSize
 import app.kurumi.ui.theme.sharedPoster
+import app.kurumi.ui.theme.ClockDial
 import app.kurumi.ui.theme.GlassBadge
+import app.kurumi.ui.theme.KurumiDisplay
+import app.kurumi.ui.theme.KurumiViolet
+import app.kurumi.ui.theme.OsdText
+import app.kurumi.ui.theme.SealStamp
+import app.kurumi.ui.theme.ShimmerImage
+import app.kurumi.ui.theme.VcrKey
+import app.kurumi.ui.theme.VhsBox
+import app.kurumi.ui.theme.catalogNo
+import app.kurumi.ui.theme.spineColorFor
 import app.kurumi.ui.theme.GlassCircle
-import app.kurumi.ui.theme.GlassPill
-import app.kurumi.ui.theme.GradientButton
 import app.kurumi.ui.theme.GradientProgress
 import app.kurumi.ui.theme.KurumiChip
 import app.kurumi.ui.theme.KurumiEdge
-import app.kurumi.ui.theme.KurumiEdgeSoft
 import app.kurumi.ui.theme.KurumiRed
 import app.kurumi.ui.theme.KurumiText
 import app.kurumi.ui.theme.KurumiTextDim
 import app.kurumi.ui.theme.KurumiBg
 import app.kurumi.ui.theme.fadeIntoAurora
-import app.kurumi.ui.theme.navBarClearance
+import app.kurumi.ui.theme.navBarInset
 import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.SectionTitle
 import app.kurumi.ui.theme.glass
 import coil.compose.AsyncImage
-import android.graphics.drawable.BitmapDrawable
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
-import androidx.palette.graphics.Palette
-import app.kurumi.ui.theme.KurumiOnAccent
-import coil.imageLoader
-import coil.request.ImageRequest
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.util.Locale
@@ -146,51 +131,20 @@ fun DetailsScreen(
             val item = entry.item
             val playTarget = state.primaryPlayTarget
 
-            val context = LocalContext.current
-            var swatchColor by remember(item.id) { mutableStateOf<Color?>(null) }
-            val artUrl = item.posterUrl ?: item.backdropUrl
-            LaunchedEffect(artUrl) {
-                if (artUrl == null) return@LaunchedEffect
-                runCatching {
-                    val req = ImageRequest.Builder(context).data(artUrl).allowHardware(false).size(128).build()
-                    val bmp = (context.imageLoader.execute(req).drawable as? BitmapDrawable)?.bitmap
-                        ?: return@runCatching
-                    val sw = withContext(Dispatchers.Default) {
-                        Palette.from(bmp).generate().let { it.vibrantSwatch ?: it.lightVibrantSwatch ?: it.dominantSwatch }
-                    }
-                    if (sw != null) swatchColor = lerp(Color(sw.rgb), KurumiRed, 0.35f)
-                }
-            }
-            val tint by animateColorAsState(swatchColor ?: KurumiRed, tween(600), label = "tint")
-            val glowAlpha by animateFloatAsState(if (swatchColor == null) 0f else 1f, tween(600), label = "glow")
-
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 48.dp + navBarClearance()),
+                contentPadding = PaddingValues(bottom = 48.dp + navBarInset()),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 // Hero Backdrop + Poster Header
                 item(key = "header") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .drawBehind {
-                                // not clipped by the Box, so it scrolls away with the header
-                                drawRect(
-                                    brush = Brush.radialGradient(
-                                        listOf(tint.copy(alpha = 0.55f * glowAlpha), Color.Transparent),
-                                        center = Offset(size.width / 2f, 120.dp.toPx()),
-                                        radius = size.width,
-                                    ),
-                                    size = Size(size.width, 520.dp.toPx()),
-                                )
-                            },
-                    ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
                         val backdrop = item.backdropUrl ?: item.posterUrl
                         if (backdrop != null) {
                             AsyncImage(
                                 model = backdrop,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
+                                colorFilter = app.kurumi.ui.theme.KurumiDuotone,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(320.dp)
@@ -206,7 +160,6 @@ fun DetailsScreen(
                                         0f to Color.Transparent,
                                         0.4f to KurumiBg.copy(alpha = 0.3f),
                                         0.75f to KurumiBg.copy(alpha = 0.45f),
-                                        // back to clear so the tint doesn't end in a hard line below the header
                                         1f to Color.Transparent,
                                     ),
                                 ),
@@ -218,23 +171,34 @@ fun DetailsScreen(
                                 .padding(top = 150.dp, start = 20.dp, end = 20.dp, bottom = 12.dp),
                             verticalAlignment = Alignment.Bottom,
                         ) {
-                            PosterThumbnail(
-                                posterUrl = item.posterUrl,
-                                isSeries = item.isSeries,
+                            VhsBox(
                                 modifier = Modifier
-                                    .size(width = 112.dp, height = 168.dp)
-                                    .sharedPoster(item.id)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .border(1.dp, KurumiEdgeSoft, RoundedCornerShape(10.dp)),
-                            )
-                            Spacer(Modifier.width(16.dp))
+                                    .size(width = 118.dp, height = 168.dp)
+                                    .sharedPoster(item.id),
+                                spineColor = spineColorFor(item.id),
+                                spineText = catalogNo(item.id),
+                            ) {
+                                if (item.posterUrl != null) {
+                                    ShimmerImage(
+                                        model = item.posterUrl,
+                                        contentDescription = item.title,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    PixelIcon(
+                                        painter = painterResource(if (item.isSeries) R.drawable.px_tv else R.drawable.px_video),
+                                        contentDescription = null,
+                                        modifier = Modifier.align(Alignment.Center).size(28.dp),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(18.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = item.title,
-                                    fontSize = 30.sp,
-                                    fontFamily = app.kurumi.ui.theme.DisplayFont,
-                                    lineHeight = 34.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontSize = 26.sp,
+                                    lineHeight = 32.sp,
                                     color = KurumiText,
                                 )
                                 Spacer(Modifier.height(10.dp))
@@ -242,36 +206,15 @@ fun DetailsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    GlassBadge(modifier = Modifier.border(1.dp, tint.copy(alpha = 0.45f * glowAlpha), RoundedCornerShape(999.dp))) {
-                                        Text(item.type.displayName, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = KurumiRed)
-                                    }
+                                    GlassBadge { Text(item.type.displayName.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = KurumiRed) }
                                     item.year?.let { GlassBadge { Text(it.toString(), style = MaterialTheme.typography.labelSmall, color = KurumiText) } }
-                                    item.runtimeMinutes?.let { GlassBadge { Text("${it}m", style = MaterialTheme.typography.labelSmall, color = KurumiText) } }
-                                    item.resolution?.uppercase()?.let { GlassBadge { Text(it, style = MaterialTheme.typography.labelSmall, color = KurumiText) } }
-                                    item.rating?.let { rating ->
-                                        GlassBadge {
-                                            PixelIcon(
-                                                painter = painterResource(R.drawable.px_star),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(14.dp),
-                                            )
-                                            Spacer(Modifier.width(4.dp))
-                                            Text(
-                                                text = "%.1f".format(Locale.US, rating),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = KurumiText,
-                                            )
-                                        }
-                                    }
+                                    item.runtimeMinutes?.let { GlassBadge { Text("${it}M", style = MaterialTheme.typography.labelSmall, color = KurumiText) } }
+                                    item.resolution?.uppercase(Locale.US)?.let { GlassBadge { Text(it, style = MaterialTheme.typography.labelSmall, color = KurumiText) } }
+                                    item.rating?.let { SealStamp("%.1f".format(Locale.US, it), 36.dp) }
                                 }
                                 if (item.genres.isNotEmpty()) {
                                     Spacer(Modifier.height(8.dp))
-                                    Text(
-                                        text = item.genres.joinToString(" · "),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = KurumiTextDim,
-                                    )
+                                    OsdText(item.genres.joinToString(" · ").uppercase(Locale.US), KurumiTextDim)
                                 }
                             }
                         }
@@ -287,17 +230,16 @@ fun DetailsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (playTarget != null) {
-                            TintedPlayButton(
-                                text = playTarget.buttonLabel,
-                                tint = tint,
-                                onClick = { onPlay(playTarget.driveFileId, playTarget.displayTitle) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            if (playTarget.progressFraction > 0.02f) {
-                                GradientProgress(
-                                    fraction = playTarget.progressFraction,
-                                    modifier = Modifier.fillMaxWidth(),
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                VcrKey(
+                                    label = "▶ ${playTarget.buttonLabel}",
+                                    onClick = { onPlay(playTarget.driveFileId, playTarget.displayTitle) },
+                                    modifier = Modifier.weight(1f),
                                 )
+                                if (playTarget.progressFraction > 0.02f) {
+                                    Spacer(Modifier.width(10.dp))
+                                    ClockDial(playTarget.progressFraction, 30.dp)
+                                }
                             }
                         }
 
@@ -307,45 +249,20 @@ fun DetailsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            GlassPill(
+                            VcrKey(
+                                label = if (state.isAllWatched) "Watched" else "Mark watched",
                                 onClick = vm::toggleItemWatched,
                                 modifier = Modifier.weight(1f),
-                            ) {
-                                Spacer(Modifier.weight(1f))
-                                PixelIcon(
-                                    painter = painterResource(if (state.isAllWatched) R.drawable.px_check else R.drawable.px_plus),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = if (state.isAllWatched) "Watched" else "Mark watched",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = KurumiText,
-                                )
-                                Spacer(Modifier.weight(1f))
-                            }
-
-                            GlassPill(
+                                icon = painterResource(if (state.isAllWatched) R.drawable.px_check else R.drawable.px_plus),
+                                primary = false,
+                            )
+                            VcrKey(
+                                label = "Fix match",
                                 onClick = vm::openFixMatch,
                                 modifier = Modifier.weight(1f),
-                            ) {
-                                Spacer(Modifier.weight(1f))
-                                PixelIcon(
-                                    painter = painterResource(R.drawable.px_settings_cog),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "Fix match",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = KurumiText,
-                                )
-                                Spacer(Modifier.weight(1f))
-                            }
+                                icon = painterResource(R.drawable.px_settings_cog),
+                                primary = false,
+                            )
                         }
                     }
                 }
@@ -353,12 +270,10 @@ fun DetailsScreen(
                 // Overview
                 item.overview?.let { overview ->
                     item(key = "overview") {
-                        Text(
-                            text = overview,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = KurumiTextDim,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                        )
+                        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SectionTitle("Story")
+                            Text(text = overview, style = MaterialTheme.typography.bodyMedium, color = KurumiText.copy(alpha = 0.85f))
+                        }
                     }
                 }
 
@@ -471,13 +386,14 @@ private fun CastCard(member: CastMember) {
                 .size(68.dp)
                 .clip(CircleShape)
                 .background(KurumiSurface)
-                .border(1.dp, KurumiEdge, CircleShape),
+                .border(2.dp, KurumiViolet, CircleShape),
         ) {
             if (member.photoUrl != null) {
                 AsyncImage(
                     model = member.photoUrl,
                     contentDescription = member.name,
                     contentScale = ContentScale.Crop,
+                    colorFilter = app.kurumi.ui.theme.KurumiDuotone,
                     error = painterResource(R.drawable.px_user),
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -493,8 +409,8 @@ private fun CastCard(member: CastMember) {
         Spacer(Modifier.height(6.dp))
         Text(
             text = member.name,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
             color = KurumiText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -526,7 +442,7 @@ private fun DetailsEpisodeCard(
     val completed = progress?.completed == true
     val fraction = progress?.fraction ?: 0f
 
-    val cardShape = RoundedCornerShape(14.dp)
+    val cardShape = RoundedCornerShape(2.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -543,7 +459,7 @@ private fun DetailsEpisodeCard(
             Box(
                 modifier = Modifier
                     .size(width = 112.dp, height = 63.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(2.dp))
                     .background(KurumiBg),
             ) {
                 if (ep.stillUrl != null) {
@@ -551,15 +467,8 @@ private fun DetailsEpisodeCard(
                         model = ep.stillUrl,
                         contentDescription = ep.title,
                         contentScale = ContentScale.Crop,
+                        colorFilter = app.kurumi.ui.theme.KurumiDuotone,
                         modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                GlassBadge(modifier = Modifier.align(Alignment.TopStart).padding(4.dp)) {
-                    Text(
-                        text = epLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = KurumiText,
                     )
                 }
                 PixelIcon(
@@ -583,12 +492,13 @@ private fun DetailsEpisodeCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = ep.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = KurumiDisplay,
+                    fontSize = 13.sp,
                     color = KurumiText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                OsdText(epLabel)
                 ep.overview?.let { ov ->
                     Text(
                         text = ov,
@@ -619,31 +529,5 @@ private fun DetailsEpisodeCard(
                 )
             }
         }
-    }
-}
-
-/** Play button in the title's own color; lightened when the tint is too dark for the dark label. */
-@Composable
-private fun TintedPlayButton(text: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val base = if (tint.luminance() < 0.3f) lerp(tint, Color.White, 0.35f) else tint
-    val shape = RoundedCornerShape(999.dp)
-    Row(
-        modifier = modifier
-            .shadow(16.dp, shape, spotColor = base, ambientColor = base)
-            .clip(shape)
-            .background(Brush.horizontalGradient(listOf(base, lerp(base, Color(0xFFE78AE0), 0.5f))))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        PixelIcon(
-            painter = painterResource(R.drawable.px_play),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = KurumiOnAccent,
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(text, color = KurumiOnAccent, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
     }
 }

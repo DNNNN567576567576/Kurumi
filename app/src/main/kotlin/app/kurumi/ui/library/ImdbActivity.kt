@@ -70,6 +70,7 @@ class ImdbActivity : ComponentActivity() {
                     AuroraBackground(Modifier.fillMaxSize())
                     Catalog(entry, Shelf.valueOf(intent.getStringExtra("shelf") ?: Shelf.WANT.name),
                         intent.getBooleanExtra("rematch", false), ::finish)
+                    CinemaOverlay()
                 }
             }
         }
@@ -135,7 +136,7 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
             Text("Find a title", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(query, { autoMatch = false; query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text("Search movies and series") }, shape = RoundedCornerShape(16.dp),
+                placeholder = { Text("Search movies and series") }, shape = RoundedCornerShape(3.dp),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KurumiRed, unfocusedBorderColor = KurumiEdge,
                     focusedTextColor = KurumiText, unfocusedTextColor = KurumiText))
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -225,7 +226,7 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
                 }
                 source?.driveItemId?.let { itemId ->
                     item {
-                        GradientButton(text = if (applying) "Updating…" else "Use for Drive title", glow = true,
+                        GradientButton(text = if (applying) "Updating…" else "Use for Drive title",
                             modifier = Modifier.fillMaxWidth(), enabled = film != null && !applying, onClick = {
                             applying = true
                             scope.launch {
@@ -287,13 +288,12 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
 }
 
 @Composable
-private fun RowScope.PillLabel(text: String) = Text(text, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
-    fontWeight = FontWeight.SemiBold, color = KurumiText, textAlign = TextAlign.Center, maxLines = 1)
+private fun RowScope.PillLabel(text: String) = app.kurumi.ui.theme.KeyLabel(text, Modifier.weight(1f))
 
 @Composable
 private fun Poster(url: String?, modifier: Modifier) {
     AsyncImage(model = url, contentDescription = null,
-        modifier = modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, KurumiEdge, RoundedCornerShape(12.dp)),
-        contentScale = ContentScale.Crop)
+        modifier = modifier.clip(RoundedCornerShape(2.dp)).background(KurumiSurface)
+            .border(1.dp, KurumiEdge, RoundedCornerShape(2.dp)),
+        contentScale = ContentScale.Crop, colorFilter = app.kurumi.ui.theme.KurumiDuotone,)
 }

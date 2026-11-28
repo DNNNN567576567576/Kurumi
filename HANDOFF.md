@@ -48,8 +48,6 @@ All in `app/src/main/kotlin/app/kurumi/ui/theme/` plus `ui/PixelIcon.kt`:
 Rules the user cares about: dark violet surfaces, violet->magenta gradient for primary actions and progress, thin violet edges, Kurumi mascot used sparingly (logo, empty states, settings card, sign-in), no emoji, no decorative clutter. New screens must reuse these components instead of Material defaults. Screens sit on `AppBackdrop`, so `Scaffold(containerColor = Color.Transparent)` and add `statusBarsPadding()` to custom headers.
 
 ### Icons
-- Current set: 30 Gemini-generated pixel icons, `res/drawable-nodpi/px_*.png` (128 px each). Source sheet: `Gemini_Generated_Image_2oj10n2oj10n2oj1.jpg` in the project root.
-- To redo/extend: generate a new sheet with Gemini (green #00FF00 background, 6x5 grid), then adapt and run `tools/slice-gemini-icon-sheet.ps1` (hard-coded for that sheet: source path, row crop bounds, icon names; it removes the green, centres and resizes each icon).
 - Material icons are fully removed; the `material-icons-extended` dependency is deleted.
 
 ## 4. What was done in this session (so nobody redoes it)
@@ -59,7 +57,7 @@ Rules the user cares about: dark violet surfaces, violet->magenta gradient for p
 - Player: landscape lock, custom seek bar (buffered strip, gradient progress, glow thumb, "N left" time), glass controls, themed speed and track dialogs, loading spinner in the play button.
 - Navigation transitions (fade between tabs, slide into details/player).
 - Whole app restyled on the design system (Home, Library, Details, Settings, Folders, sign-in, nav bar).
-- Cleanup: dead `LibraryScreen.kt` removed (shared parts live in `LibraryComponents.kt`), unused icon imports/dependency removed, `generate_pixel_icons.py` no longer hard-codes the old path.
+- Cleanup: dead `LibraryScreen.kt` removed (shared parts live in `LibraryComponents.kt`), unused icon imports/dependency removed.
 
 ## 5. Not verified on the phone after the final changes
 - Sign-in and splash screens (restyled by a sub-agent, only compiled).
