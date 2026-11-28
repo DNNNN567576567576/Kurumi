@@ -118,13 +118,13 @@ fun SettingsScreen(
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
+                top = 8.dp,
                 bottom = padding.calculateBottomPadding() + 48.dp + navBarInset(),
                 start = 16.dp,
                 end = 16.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
         ) {
             item(key = "scan_banner") {
                 ScanStatusBanner(
