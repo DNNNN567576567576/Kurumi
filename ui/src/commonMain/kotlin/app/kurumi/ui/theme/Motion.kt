@@ -3,7 +3,6 @@ package app.kurumi.ui.theme
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -35,14 +34,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.sin
-import coil.compose.AsyncImage
-import coil.compose.AsyncImagePainter
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 
 /** KurumiSurface with a lighter band sliding across it every 1200ms. */
 fun Modifier.shimmer(): Modifier = composed {
@@ -111,12 +109,9 @@ fun Modifier.sharedPoster(itemId: String): Modifier {
     return with(transition) { sharedElement(rememberSharedContentState("poster-$itemId"), visibility) }
 }
 
-/** True when the system animator duration scale is 0 (reduced motion): skip entrances, show final state. */
+/** True when the platform asks for reduced motion (Android: animator duration scale 0): skip entrances, show final state. */
 @Composable
-fun rememberReducedMotion(): Boolean {
-    val resolver = LocalContext.current.contentResolver
-    return remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-}
+expect fun rememberReducedMotion(): Boolean
 
 /**
  * Fade + slide + scale in after [delayMs]; with [play] false (or reduced motion) it shows the final state.

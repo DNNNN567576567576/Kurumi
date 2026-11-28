@@ -1,5 +1,6 @@
 package app.kurumi.ui.library
 
+import app.kurumi.ui.res.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.selection.selectableGroup
@@ -17,9 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import app.kurumi.R
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import app.kurumi.ui.theme.VcrKey
 import app.kurumi.ui.theme.SealStamp
 import app.kurumi.ui.theme.VhsBox
@@ -44,9 +45,9 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import app.kurumi.core.metadata.PublicFallbackClient
 import app.kurumi.core.model.MediaItem
-import app.kurumi.data.SavedTitle
-import app.kurumi.data.Shelf
-import app.kurumi.data.TitleLists
+import app.kurumi.core.lists.SavedTitle
+import app.kurumi.core.lists.Shelf
+import app.kurumi.core.lists.TitleLists
 import app.kurumi.ui.theme.navBarInset
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
@@ -67,11 +68,11 @@ fun TitleListActions(item: MediaItem) {
                 label = saved?.shelf?.label ?: "Add to list",
                 onClick = { menu = true },
                 modifier = Modifier.fillMaxWidth(),
-                icon = painterResource(if (saved != null) R.drawable.px_check else R.drawable.px_plus),
+                icon = painterResource(if (saved != null) Res.drawable.px_check else Res.drawable.px_plus),
                 primary = false,
             )
             DropdownMenu(menu, { menu = false }) {
-                app.kurumi.data.visibleShelves.forEach { shelf ->
+                app.kurumi.core.lists.visibleShelves.forEach { shelf ->
                     DropdownMenuItem(text = { Text(shelf.label) }, onClick = {
                         lists.save(entry.copy(shelf = shelf, driveItemId = item.id))
                         menu = false
@@ -138,11 +139,11 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
             verticalAlignment = Alignment.CenterVertically) {
             Text("Library", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
             IconButton(onClick = { searching = !searching; query = "" }) {
-                app.kurumi.ui.PixelIcon(androidx.compose.ui.res.painterResource(if (searching) app.kurumi.R.drawable.px_close else app.kurumi.R.drawable.px_search),
+                app.kurumi.ui.PixelIcon(painterResource(if (searching) Res.drawable.px_close else Res.drawable.px_search),
                     if (searching) "Close search" else "Search")
             }
             IconButton(onClick = { ImdbActivity.open(context, shelf = shelf) }) {
-                app.kurumi.ui.PixelIcon(androidx.compose.ui.res.painterResource(app.kurumi.R.drawable.px_plus), "Add title")
+                app.kurumi.ui.PixelIcon(painterResource(Res.drawable.px_plus), "Add title")
             }
         }
         LibraryTabs(shelf, driveItems.size, onSelect = onSelect)
@@ -150,7 +151,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
             placeholder = { Text("Search saved titles") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         var playableOnly by rememberSaveable { mutableStateOf(false) }
         app.kurumi.ui.theme.KurumiChip("Playable only", playableOnly, { playableOnly = !playableOnly },
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp), app.kurumi.R.drawable.px_play)
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp), painterResource(Res.drawable.px_play))
         val visible = titles.filter { it.shelf == shelf && it.title.contains(query.trim(), true) &&
             (!playableOnly || drive.match(it) != null) }
         val grid = key(shelf) { rememberLazyGridState() }
@@ -170,7 +171,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
                         style = MaterialTheme.typography.bodyMedium, color = KurumiTextDim, textAlign = TextAlign.Center)
                 }
             }
-            items(visible, key = { it.id }) { title ->
+            items(visible.distinctBy { it.id }, key = { it.id }) { title ->
                 val owned = drive.match(title)
                 val cover = title.posterUrl ?: owned?.posterUrl
                 LaunchedEffect(title.id, title.imdbId, cover) {
@@ -198,7 +199,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
                             style = MaterialTheme.typography.titleMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
                         title.imdbRating?.let { SealStamp("%.1f".format(Locale.US, it), 28.dp, Modifier.align(Alignment.TopEnd).padding(5.dp)) }
                         if (owned != null) app.kurumi.ui.theme.GlassBadge(Modifier.align(Alignment.BottomStart).padding(6.dp)) {
-                            app.kurumi.ui.PixelIcon(androidx.compose.ui.res.painterResource(app.kurumi.R.drawable.px_play),
+                            app.kurumi.ui.PixelIcon(painterResource(Res.drawable.px_play),
                                 null, Modifier.size(12.dp), tint = KurumiRed)
                             Spacer(Modifier.width(4.dp))
                             Text("On Drive", style = MaterialTheme.typography.labelSmall, color = KurumiRed)
@@ -217,7 +218,7 @@ fun CollectionsScreen(shelf: Shelf, onSelect: (Shelf?) -> Unit, driveItems: List
     if (editing != null) {
         AlertDialog(onDismissRequest = { editingId = null }, title = { Text(editing.title) }, text = {
             Column {
-                app.kurumi.data.visibleShelves.forEach { group ->
+                app.kurumi.core.lists.visibleShelves.forEach { group ->
                     TextButton(onClick = { store.save(editing.copy(shelf = group)); editingId = null }) {
                         Text(if (group == editing.shelf) "✓  ${group.label}" else group.label)
                     }

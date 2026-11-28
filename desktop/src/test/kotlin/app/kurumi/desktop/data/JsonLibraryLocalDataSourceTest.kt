@@ -65,3 +65,32 @@ class JsonLibraryLocalDataSourceTest {
         assertEquals(30_000L, prog.positionMs)
     }
 }
+
+class JsonLibraryDuplicateTest {
+    private fun movie(section: String) = MediaItem(
+        id = "movie:f1", sectionFolderId = section, type = MediaType.MOVIE, isSeries = false,
+        title = "A", parsedTitle = "A", driveFileId = "f1",
+    )
+
+    @Test
+    fun `file reachable from two sections is owned by the last scanned one`() = runTest {
+        val file = Files.createTempFile("kurumi-dup", ".json").toFile().also { it.deleteOnExit() }
+        val ds = JsonLibraryLocalDataSource(storageFile = file)
+        ds.upsertSection(LibrarySection("parent", "P", MediaType.MOVIE))
+        ds.upsertSection(LibrarySection("child", "C", MediaType.TV_SHOW))
+        ds.replaceSectionContent("parent", listOf(movie("parent")), emptyList(), 1L)
+        ds.replaceSectionContent("child", listOf(movie("child")), emptyList(), 2L)
+        val all = ds.observeItemsWithSeasons(null).first()
+        assertEquals(1, all.size)
+        assertEquals("child", all.single().item.sectionFolderId)
+    }
+
+    @Test
+    fun `existing duplicates in the file are collapsed on load`() = runTest {
+        val file = Files.createTempFile("kurumi-dup2", ".json").toFile().also { it.deleteOnExit() }
+        val ds = JsonLibraryLocalDataSource(storageFile = file)
+        ds.replaceSectionContent("a", listOf(movie("a")), emptyList(), 1L)
+        file.writeText(file.readText().replace("\"items\": [", "\"items\": [" + """{"id":"movie:f1","sectionFolderId":"b","type":"MOVIE","isSeries":false,"title":"A","parsedTitle":"A"},"""))
+        assertEquals(1, JsonLibraryLocalDataSource(storageFile = file).observeItemsWithSeasons(null).first().size)
+    }
+}

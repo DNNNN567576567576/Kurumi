@@ -1,11 +1,12 @@
 package app.kurumi.ui.details
 
+import app.kurumi.ui.res.*
 import androidx.compose.ui.draw.alpha
 
 import app.kurumi.ui.PixelIcon
 
 import androidx.compose.material3.Icon
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,7 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
+import org.jetbrains.compose.resources.imageResource
 import androidx.compose.ui.text.font.FontFamily
 import app.kurumi.R
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +100,7 @@ import app.kurumi.ui.theme.navBarInset
 import app.kurumi.ui.theme.KurumiSurface
 import app.kurumi.ui.theme.SectionTitle
 import app.kurumi.ui.theme.glass
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.util.Locale
@@ -186,7 +187,7 @@ fun DetailsScreen(
                                     )
                                 } else {
                                     PixelIcon(
-                                        painter = painterResource(if (item.isSeries) R.drawable.px_tv else R.drawable.px_video),
+                                        painter = painterResource(if (item.isSeries) Res.drawable.px_tv else Res.drawable.px_video),
                                         contentDescription = null,
                                         modifier = Modifier.align(Alignment.Center).size(28.dp),
                                     )
@@ -253,14 +254,14 @@ fun DetailsScreen(
                                 label = if (state.isAllWatched) "Watched" else "Mark watched",
                                 onClick = vm::toggleItemWatched,
                                 modifier = Modifier.weight(1f),
-                                icon = painterResource(if (state.isAllWatched) R.drawable.px_check else R.drawable.px_plus),
+                                icon = painterResource(if (state.isAllWatched) Res.drawable.px_check else Res.drawable.px_plus),
                                 primary = false,
                             )
                             VcrKey(
                                 label = "Fix match",
                                 onClick = vm::openFixMatch,
                                 modifier = Modifier.weight(1f),
-                                icon = painterResource(R.drawable.px_settings_cog),
+                                icon = painterResource(Res.drawable.px_settings_cog),
                                 primary = false,
                             )
                         }
@@ -289,7 +290,7 @@ fun DetailsScreen(
                                 contentPadding = PaddingValues(horizontal = 20.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                items(item.cast, key = { "${it.name}_${it.character}" }) { member ->
+                                items(item.cast.distinctBy { "${it.name}_${it.character}" }, key = { "${it.name}_${it.character}" }) { member ->
                                     CastCard(member)
                                 }
                             }
@@ -309,7 +310,7 @@ fun DetailsScreen(
                                 contentPadding = PaddingValues(horizontal = 20.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                items(entry.seasons, key = { it.seasonNumber }) { season ->
+                                items(entry.seasons.distinctBy { it.seasonNumber }, key = { it.seasonNumber }) { season ->
                                     KurumiChip(
                                         label = "${season.name} (${season.episodes.size})",
                                         selected = state.selectedSeason?.seasonNumber == season.seasonNumber,
@@ -321,7 +322,7 @@ fun DetailsScreen(
                     }
 
                     val episodes = state.selectedSeason?.episodes.orEmpty()
-                    items(episodes, key = { it.driveFileId }) { ep ->
+                    items(episodes.distinctBy { it.driveFileId }, key = { it.driveFileId }) { ep ->
                         val prog = state.progressByFileId[ep.driveFileId]
                         DetailsEpisodeCard(
                             ep = ep,
@@ -353,7 +354,7 @@ fun DetailsScreen(
             ) {
                 GlassCircle(size = 40.dp, onClick = onBack) {
                     PixelIcon(
-                        painter = painterResource(R.drawable.px_arrow_left),
+                        painter = painterResource(Res.drawable.px_arrow_left),
                         contentDescription = "Back",
                         modifier = Modifier.size(22.dp),
                     )
@@ -394,12 +395,12 @@ private fun CastCard(member: CastMember) {
                     contentDescription = member.name,
                     contentScale = ContentScale.Crop,
                     colorFilter = app.kurumi.ui.theme.KurumiDuotone,
-                    error = painterResource(R.drawable.px_user),
+                    error = painterResource(Res.drawable.px_user),
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 PixelIcon(
-                    painter = painterResource(R.drawable.px_user),
+                    painter = painterResource(Res.drawable.px_user),
                     contentDescription = null,
                     tint = KurumiTextDim,
                     modifier = Modifier.size(32.dp),
@@ -472,7 +473,7 @@ private fun DetailsEpisodeCard(
                     )
                 }
                 PixelIcon(
-                    painter = painterResource(R.drawable.px_play),
+                    painter = painterResource(Res.drawable.px_play),
                     contentDescription = "Play",
                     modifier = Modifier
                         .align(Alignment.Center)
@@ -521,7 +522,7 @@ private fun DetailsEpisodeCard(
 
             IconButton(onClick = onToggleWatched) {
                 PixelIcon(
-                    painter = painterResource(R.drawable.px_check),
+                    painter = painterResource(Res.drawable.px_check),
                     contentDescription = if (completed) "Watched" else "Mark watched",
                     modifier = Modifier
                         .size(28.dp)

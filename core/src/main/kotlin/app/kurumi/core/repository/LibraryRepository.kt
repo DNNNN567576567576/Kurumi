@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.Locale
@@ -67,8 +69,17 @@ class LibraryRepository(
     fun observeItem(itemId: String): Flow<MediaItemWithSeasons?> =
         local.observeItemWithSeasons(itemId)
 
+    /** Live progress only; unwatched tombstones are hidden. */
     fun observeWatchProgress(): Flow<Map<String, WatchProgress>> =
-        local.observeWatchProgress()
+        local.observeWatchProgress().map { all -> all.filterValues { !it.removed } }
+
+    /** Every progress row including tombstones, for sync. */
+    fun observeAllWatchProgress(): Flow<Map<String, WatchProgress>> = local.observeWatchProgress()
+
+    /** Writes progress merged by sync (tombstones included) in one batch so observers update once. */
+    suspend fun applySyncedProgress(progress: List<WatchProgress>) {
+        if (progress.isNotEmpty()) local.upsertWatchProgress(progress)
+    }
 
     /**
      * Observes the ordered "Continue Watching" row:
@@ -76,7 +87,7 @@ class LibraryRepository(
      * (either in-progress, or the next episode if the last watched episode was completed!).
      */
     fun observeContinueWatching(): Flow<List<ContinueWatchingEntry>> =
-        combine(local.observeItemsWithSeasons(null), local.observeWatchProgress()) { allItems, progressMap ->
+        combine(local.observeItemsWithSeasons(null), observeWatchProgress()) { allItems, progressMap ->
             val entries = mutableListOf<Pair<Long, ContinueWatchingEntry>>()
             for (entry in allItems) {
                 val item = entry.item
@@ -123,7 +134,12 @@ class LibraryRepository(
         }
 
     suspend fun addOrUpdateSection(folderId: String, name: String, type: MediaType) {
-        val existing = local.getSections().find { it.folderId == folderId }
+        var existing = local.getSections().find { it.folderId == folderId }
+        if (existing != null && existing.type != type) {
+            // Re-typed section: drop items scanned under the old type; the next scan rebuilds them.
+            local.removeSection(folderId)
+            existing = null
+        }
         local.upsertSection(
             LibrarySection(
                 folderId = folderId,
@@ -364,7 +380,7 @@ class LibraryRepository(
     /** Resolves resume position, sidecar subtitles, and next episode for [driveFileId]. */
     suspend fun getPlaybackContext(driveFileId: String, fallbackTitle: String): PlaybackContext {
         val entry = local.findItemByDriveFileId(driveFileId)
-        val existingProgress = local.getWatchProgress(driveFileId)
+        val existingProgress = local.getWatchProgress(driveFileId)?.takeUnless { it.removed }
         val resumePos = if (existingProgress != null && !existingProgress.completed) {
             existingProgress.positionMs
         } else {
@@ -468,7 +484,13 @@ class LibraryRepository(
     /** Marks a movie or an entire series (or single episode) watched or unwatched. */
     suspend fun setItemWatched(itemId: String, watched: Boolean) {
         if (!watched) {
-            local.deleteWatchProgressForItem(itemId)
+            // tombstone instead of delete so the unwatch syncs to other devices
+            val now = clock()
+            local.upsertWatchProgress(
+                local.observeWatchProgress().first().values
+                    .filter { it.mediaItemId == itemId && !it.removed }
+                    .map { it.copy(removed = true, updatedAt = now) },
+            )
             return
         }
         val entry = local.getItemWithSeasons(itemId) ?: return

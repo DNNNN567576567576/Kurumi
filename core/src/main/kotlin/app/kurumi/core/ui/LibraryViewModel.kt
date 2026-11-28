@@ -2,6 +2,9 @@ package app.kurumi.core.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kurumi.core.auth.AuthRequiredException
+import app.kurumi.core.drive.DriveErrors
+import app.kurumi.core.drive.DriveHttpException
 import app.kurumi.core.metadata.MetadataCandidate
 import app.kurumi.core.model.ContinueWatchingEntry
 import app.kurumi.core.model.LibrarySection
@@ -11,6 +14,7 @@ import app.kurumi.core.model.MediaType
 import app.kurumi.core.model.WatchProgress
 import app.kurumi.core.repository.LibraryRepository
 import app.kurumi.core.repository.ScanState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,6 +52,19 @@ data class FixMatchUiState(
     val results: List<MetadataCandidate> = emptyList(),
 )
 
+/** Why the library could not load: sign-in is needed, or something else went wrong. */
+sealed interface LibraryError {
+    data object AuthRequired : LibraryError
+    data class Other(val message: String) : LibraryError
+}
+
+private fun Throwable.toLibraryError(): LibraryError = when {
+    this is AuthRequiredException || (this is DriveHttpException && (code == 401 || code == 403)) -> LibraryError.AuthRequired
+    else -> LibraryError.Other(DriveErrors.userMessage(this))
+}
+
+private data class LoadStatus(val done: Boolean = false, val error: LibraryError? = null)
+
 data class LibraryUiState(
     val sections: List<LibrarySection> = emptyList(),
     /** Selected section filter (`null` = All sections). */
@@ -63,6 +80,7 @@ data class LibraryUiState(
     val progressByFileId: Map<String, WatchProgress> = emptyMap(),
     val scanState: ScanState = ScanState.Idle,
     val initialLoadComplete: Boolean = false,
+    val error: LibraryError? = null,
 ) {
     val movies: List<MediaItemWithSeasons>
         get() = items.filter { !it.item.isSeries }
@@ -163,7 +181,7 @@ class LibraryViewModel(
 ) : ViewModel() {
 
     private val filters = MutableStateFlow(FilterState())
-    private val initialized = MutableStateFlow(false)
+    private val status = MutableStateFlow(LoadStatus())
 
     private val _fixMatchState = MutableStateFlow<FixMatchUiState?>(null)
     val fixMatchState: StateFlow<FixMatchUiState?> = _fixMatchState.asStateFlow()
@@ -178,10 +196,10 @@ class LibraryViewModel(
         combine(
             repository.observeWatchProgress(),
             repository.scanState,
-            initialized,
-        ) { progressMap, scanState, initDone -> Triple(progressMap, scanState, initDone) },
+            status,
+        ) { progressMap, scanState, st -> Triple(progressMap, scanState, st) },
         filters,
-    ) { (sections, allItems, continueWatching), (progressMap, scanState, initDone), f ->
+    ) { (sections, allItems, continueWatching), (progressMap, scanState, st), f ->
         val validSelectedId = f.selectedSectionId?.takeIf { id -> sections.any { it.folderId == id } }
 
         val filtered = allItems
@@ -236,7 +254,8 @@ class LibraryViewModel(
             continueWatching = continueWatching,
             progressByFileId = progressMap,
             scanState = scanState,
-            initialLoadComplete = initDone,
+            initialLoadComplete = st.done,
+            error = st.error,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -245,13 +264,25 @@ class LibraryViewModel(
     )
 
     init {
+        refresh()
+    }
+
+    /** Loads sections and syncs; failures land in [LibraryUiState.error] instead of escaping the coroutine. */
+    fun refresh() {
         viewModelScope.launch {
-            val sections = repository.ensureDefaultSections()
-            initialized.value = true
-            if (sections.any { it.lastScannedAt == null }) {
-                repository.scanAll()
-            } else {
-                repository.syncIncremental()
+            status.value = LoadStatus()
+            try {
+                val sections = repository.ensureDefaultSections()
+                status.value = LoadStatus(done = true)
+                if (sections.any { it.lastScannedAt == null }) {
+                    repository.scanAll()
+                } else {
+                    repository.syncIncremental()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status.value = LoadStatus(done = true, error = e.toLibraryError())
             }
         }
     }

@@ -1,6 +1,5 @@
 package app.kurumi.ui.theme
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -78,7 +77,7 @@ fun GradientButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    @DrawableRes icon: Int? = null,
+    icon: Painter? = null,
     enabled: Boolean = true,
     glow: Boolean = false,
 ) {
@@ -86,7 +85,7 @@ fun GradientButton(
         label = text,
         onClick = onClick,
         modifier = modifier,
-        icon = icon?.let { painterResource(it) },
+        icon = icon,
         enabled = enabled,
     )
 }
@@ -98,7 +97,7 @@ fun KurumiChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    @DrawableRes icon: Int? = null,
+    icon: Painter? = null,
 ) {
     val shape = RoundedCornerShape(2.dp)
     val fill by animateColorAsState(if (selected) KurumiRed else KurumiRed.copy(alpha = 0f), tween(180), label = "chipFill")
@@ -114,7 +113,7 @@ fun KurumiChip(
     ) {
         if (icon != null) {
             PixelIcon(
-                painter = painterResource(icon),
+                painter = icon,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = ink,

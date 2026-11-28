@@ -1,5 +1,6 @@
 package app.kurumi.ui.browser
 
+import app.kurumi.ui.res.*
 import androidx.compose.foundation.layout.statusBarsPadding
 
 import androidx.activity.compose.BackHandler
@@ -43,7 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,7 +103,7 @@ fun BrowserScreen(
                 if (onBack != null) {
                     GlassCircle(size = 40.dp, onClick = onBack) {
                         PixelIcon(
-                            painter = painterResource(R.drawable.px_arrow_left),
+                            painter = painterResource(Res.drawable.px_arrow_left),
                             contentDescription = "Back",
                             modifier = Modifier.size(22.dp),
                         )
@@ -117,7 +118,7 @@ fun BrowserScreen(
                 )
                 GlassCircle(size = 40.dp, onClick = vm::reload) {
                     PixelIcon(
-                        painter = painterResource(R.drawable.px_reload),
+                        painter = painterResource(Res.drawable.px_reload),
                         contentDescription = "Refresh",
                         modifier = Modifier.size(22.dp),
                     )
@@ -132,7 +133,7 @@ fun BrowserScreen(
                     label = if (section != null) "Section: ${section.type.displayName}" else "Set library section",
                     onClick = { showSectionDialog = true },
                     modifier = Modifier.padding(bottom = navBarInset()),
-                    icon = painterResource(if (section != null) R.drawable.px_check else R.drawable.px_folder),
+                    icon = painterResource(if (section != null) Res.drawable.px_check else Res.drawable.px_folder),
                     primary = section == null,
                 )
             }
@@ -263,7 +264,7 @@ private fun Breadcrumbs(state: BrowserState, onClick: (Int) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (index > 0) {
                     PixelIcon(
-                        painter = painterResource(R.drawable.px_chevron_right),
+                        painter = painterResource(Res.drawable.px_chevron_right),
                         contentDescription = null,
                         modifier = Modifier
                             .padding(end = 6.dp)
@@ -291,7 +292,7 @@ private fun FileList(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 80.dp + navBarInset()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(items, key = { it.viaShortcutId ?: it.id }) { item ->
+        items(items.distinctBy { it.viaShortcutId ?: it.id }, key = { it.viaShortcutId ?: it.id }) { item ->
             val section = if (item.isFolder) sectionsByFolderId[item.id] else null
             Row(
                 modifier = Modifier
@@ -311,9 +312,9 @@ private fun FileList(
                     contentAlignment = Alignment.Center,
                 ) {
                     val rowIcon = if (item.isFolder) {
-                        if (section != null) R.drawable.px_library else R.drawable.px_folder
+                        if (section != null) Res.drawable.px_library else Res.drawable.px_folder
                     } else {
-                        R.drawable.px_video
+                        Res.drawable.px_video
                     }
                     PixelIcon(
                         painter = painterResource(rowIcon),
@@ -346,7 +347,7 @@ private fun FileList(
                 }
                 Spacer(Modifier.width(10.dp))
                 PixelIcon(
-                    painter = painterResource(if (item.isFolder) R.drawable.px_chevron_right else R.drawable.px_play),
+                    painter = painterResource(if (item.isFolder) Res.drawable.px_chevron_right else Res.drawable.px_play),
                     contentDescription = if (item.isFolder) "Open" else "Play",
                     modifier = Modifier.size(16.dp),
                 )

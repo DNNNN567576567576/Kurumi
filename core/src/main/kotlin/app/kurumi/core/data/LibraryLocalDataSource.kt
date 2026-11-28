@@ -15,6 +15,7 @@ interface LibraryLocalDataSource {
     fun observeSections(): Flow<List<LibrarySection>>
     fun observeItemsWithSeasons(sectionFolderId: String? = null): Flow<List<MediaItemWithSeasons>>
     fun observeItemWithSeasons(itemId: String): Flow<MediaItemWithSeasons?>
+    /** All progress rows keyed by driveFileId, tombstones ([WatchProgress.removed]) included. */
     fun observeWatchProgress(): Flow<Map<String, WatchProgress>>
 
     suspend fun getSections(): List<LibrarySection>
@@ -29,7 +30,7 @@ interface LibraryLocalDataSource {
 
     suspend fun getWatchProgress(driveFileId: String): WatchProgress?
     suspend fun upsertWatchProgress(progress: WatchProgress)
-    suspend fun deleteWatchProgressForItem(mediaItemId: String)
+    suspend fun upsertWatchProgress(progress: List<WatchProgress>) = progress.forEach { upsertWatchProgress(it) }
 
     /**
      * Atomically replaces the scanned items and episodes for [sectionFolderId],

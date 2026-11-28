@@ -1,5 +1,6 @@
 package app.kurumi.ui.settings
 
+import app.kurumi.ui.res.*
 import androidx.compose.foundation.layout.statusBarsPadding
 
 import android.content.Context
@@ -38,11 +39,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
+import org.jetbrains.compose.resources.imageResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -65,6 +66,16 @@ import app.kurumi.ui.theme.KurumiTextDim
 import app.kurumi.ui.theme.glass
 import app.kurumi.ui.theme.hardShadow
 import app.kurumi.ui.theme.VcrKey
+import app.kurumi.ui.theme.OsdText
+import app.kurumi.auth.GoogleDriveAuth
+import app.kurumi.core.sync.SyncManager
+import app.kurumi.core.sync.SyncStatus
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
+import org.koin.compose.koinInject
 import org.koin.androidx.compose.koinViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -95,7 +106,7 @@ fun SettingsScreen(
             ) {
                 GlassCircle(size = 40.dp, onClick = onBack) {
                     PixelIcon(
-                        painter = painterResource(R.drawable.px_arrow_left),
+                        painter = painterResource(Res.drawable.px_arrow_left),
                         contentDescription = "Back",
                         modifier = Modifier.size(22.dp),
                     )
@@ -144,10 +155,12 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        VcrKey("Sign out", onSignOut, Modifier.fillMaxWidth(), painterResource(R.drawable.px_logout), primary = false)
+                        VcrKey("Sign out", onSignOut, Modifier.fillMaxWidth(), painterResource(Res.drawable.px_logout), primary = false)
                     }
                 }
             }
+
+            item(key = "sync_card") { SyncCard() }
 
             item(key = "folders_card") {
                 Row(
@@ -160,12 +173,12 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Image(ImageBitmap.imageResource(R.drawable.nav_folder), null, Modifier.size(28.dp), filterQuality = FilterQuality.None)
+                    Image(imageResource(Res.drawable.nav_folder), null, Modifier.size(28.dp), filterQuality = FilterQuality.None)
                     Column(Modifier.weight(1f)) {
                         Text("Folders", style = MaterialTheme.typography.titleMedium, color = KurumiText)
                         Text("Browse your Drive and set library sections", style = MaterialTheme.typography.bodySmall, color = KurumiTextDim)
                     }
-                    PixelIcon(painterResource(R.drawable.px_chevron_right), null, Modifier.size(22.dp))
+                    PixelIcon(painterResource(Res.drawable.px_chevron_right), null, Modifier.size(22.dp))
                 }
             }
 
@@ -182,7 +195,7 @@ fun SettingsScreen(
                             GradientButton(
                                 text = "Quick sync",
                                 onClick = vm::syncIncremental,
-                                icon = R.drawable.px_cloud,
+                                icon = painterResource(Res.drawable.px_cloud),
                                 enabled = canScan,
                                 modifier = Modifier.weight(1f),
                             )
@@ -190,12 +203,12 @@ fun SettingsScreen(
                                 label = "Re-scan",
                                 onClick = { if (canScan) vm.scanAll() },
                                 modifier = Modifier.weight(1f),
-                                icon = painterResource(R.drawable.px_reload),
+                                icon = painterResource(Res.drawable.px_reload),
                                 primary = false,
                             )
                         }
 
-                        VcrKey("Add folder from Drive", onOpenBrowser, Modifier.fillMaxWidth(), painterResource(R.drawable.px_plus), primary = false)
+                        VcrKey("Add folder from Drive", onOpenBrowser, Modifier.fillMaxWidth(), painterResource(Res.drawable.px_plus), primary = false)
 
                         if (state.sections.isNotEmpty()) {
                             HorizontalDivider(color = KurumiEdge)
@@ -250,9 +263,9 @@ fun SettingsScreen(
                                     vm.saveMetadataLanguage(langDraft)
                                     savedBanner = "Saved metadata settings."
                                 },
-                                icon = R.drawable.px_settings_cog,
+                                icon = painterResource(Res.drawable.px_settings_cog),
                             )
-                            VcrKey("Match unmatched", vm::retryUnmatchedMetadata, icon = painterResource(R.drawable.px_reload), primary = false)
+                            VcrKey("Match unmatched", vm::retryUnmatchedMetadata, icon = painterResource(Res.drawable.px_reload), primary = false)
                         }
                         savedBanner?.let { msg ->
                             Text(msg, style = MaterialTheme.typography.labelSmall, color = KurumiRed)
@@ -286,6 +299,59 @@ private fun kurumiFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedLabelColor = KurumiTextDim,
     cursorColor = KurumiRed,
 )
+
+/** Cross-device sync of watch progress and lists through Drive's hidden app-data folder. */
+@Composable
+private fun SyncCard(sync: SyncManager = koinInject(), auth: GoogleDriveAuth = koinInject()) {
+    val status by sync.status.collectAsStateWithLifecycle()
+    val consent by auth.syncConsent.collectAsStateWithLifecycle()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if (auth.onSyncConsentResult(result.data)) sync.requestSync(0)
+    }
+    // re-render the relative time once a minute
+    val now by produceState(System.currentTimeMillis()) { while (true) { delay(60_000); value = System.currentTimeMillis() } }
+    val (line, isError) = when (val s = status) {
+        SyncStatus.Idle -> "Not synced yet" to false
+        SyncStatus.Syncing -> "Syncing…" to false
+        is SyncStatus.LastSynced -> {
+            val min = ((now - s.epochMs).coerceAtLeast(0) / 60_000).toInt()
+            (if (min < 1) "Synced just now" else if (min < 60) "Synced $min min ago" else "Synced ${min / 60} h ago") to false
+        }
+        SyncStatus.NeedsPermission -> "Sync is off: allow Kurumi to keep its data in your Drive" to true
+        is SyncStatus.Error -> s.message to true
+    }
+    SettingsCard(title = "Sync") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "Watch progress, Watchlist and Liked follow you across devices.",
+                style = MaterialTheme.typography.bodySmall,
+                color = KurumiTextDim,
+            )
+            OsdText(line, color = if (isError) KurumiRed else KurumiText)
+            if (status == SyncStatus.NeedsPermission) {
+                VcrKey(
+                    "Turn on sync",
+                    onClick = {
+                        val intent = consent
+                        if (intent != null) launcher.launch(IntentSenderRequest.Builder(intent.intentSender).build())
+                        else sync.requestSync(0) // fetches the consent intent
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = painterResource(Res.drawable.px_cloud),
+                )
+            } else {
+                VcrKey(
+                    "Sync now",
+                    onClick = { sync.requestSync(0) },
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = painterResource(Res.drawable.px_reload),
+                    primary = false,
+                    enabled = status != SyncStatus.Syncing,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun SettingsCard(
@@ -327,7 +393,7 @@ private fun SectionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PixelIcon(
-            painter = painterResource(if (section.type.defaultEpisodic) R.drawable.px_tv else R.drawable.px_video),
+            painter = painterResource(if (section.type.defaultEpisodic) Res.drawable.px_tv else Res.drawable.px_video),
             contentDescription = null,
             modifier = Modifier.size(26.dp),
         )
@@ -351,7 +417,7 @@ private fun SectionRow(
         }
         GlassCircle(size = 36.dp, onClick = onRescan) {
             PixelIcon(
-                painter = painterResource(R.drawable.px_reload),
+                painter = painterResource(Res.drawable.px_reload),
                 contentDescription = "Re-scan section",
                 modifier = Modifier.size(18.dp),
             )
@@ -359,7 +425,7 @@ private fun SectionRow(
         Spacer(Modifier.width(8.dp))
         GlassCircle(size = 36.dp, onClick = onRemove) {
             PixelIcon(
-                painter = painterResource(R.drawable.px_trash),
+                painter = painterResource(Res.drawable.px_trash),
                 contentDescription = "Remove section",
                 modifier = Modifier.size(18.dp),
             )

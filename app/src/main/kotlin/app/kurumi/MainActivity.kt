@@ -51,6 +51,8 @@ import app.kurumi.ui.settings.SettingsScreen
 import app.kurumi.ui.theme.AppBackdrop
 import app.kurumi.ui.theme.KurumiTheme
 import org.koin.androidx.compose.koinViewModel
+import org.koin.android.ext.android.get
+import app.kurumi.core.sync.SyncManager
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,6 +61,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             KurumiTheme { KurumiRoot() }
         }
+    }
+
+    // app start and every return to the foreground pull changes from other devices
+    override fun onStart() {
+        super.onStart()
+        get<SyncManager>().requestSync(0)
     }
 }
 
@@ -115,6 +123,7 @@ private fun KurumiNavHost(
                                 nav.navigate("player/${Uri.encode(fileId)}?title=${Uri.encode(title)}")
                             },
                             onOpenSettings = { nav.navigate(ROUTE_SETTINGS) },
+                            onSignOut = onSignOut,
                         )
                         }
                     }

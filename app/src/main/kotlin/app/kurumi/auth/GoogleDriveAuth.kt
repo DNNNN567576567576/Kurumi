@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import app.kurumi.core.auth.AuthRequiredException
 import app.kurumi.core.auth.TokenProvider
+import app.kurumi.core.sync.SyncNeedsPermission
 import com.google.android.gms.auth.GoogleAuthUtil
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
@@ -27,7 +28,8 @@ sealed interface AuthState {
 }
 
 /**
- * Google Drive authorization via Google Play services' AuthorizationClient (scope drive.readonly).
+ * Google Drive authorization via Google Play services' AuthorizationClient (scope drive.readonly;
+ * drive.appdata for sync, see [syncTokens]).
  *
  * Play services owns the grant and refreshes tokens itself, so after the first consent
  * every later [authorize] call returns a fresh token silently - no re-login per launch.
@@ -39,6 +41,37 @@ class GoogleDriveAuth(private val context: Context) : TokenProvider {
     private val request = AuthorizationRequest.builder()
         .setRequestedScopes(listOf(Scope(DRIVE_READONLY)))
         .build()
+    /** Library browsing only needs [request]; sync additionally needs drive.appdata (granted separately). */
+    private val syncRequest = AuthorizationRequest.builder()
+        .setRequestedScopes(listOf(Scope(DRIVE_READONLY), Scope(DRIVE_APPDATA)))
+        .build()
+
+    private val _syncConsent = MutableStateFlow<PendingIntent?>(null)
+    /** Consent screen for the sync scope, set once a sync found it missing ("Turn on sync"). */
+    val syncConsent: StateFlow<PendingIntent?> = _syncConsent.asStateFlow()
+    @Volatile private var syncToken: String? = null
+
+    /**
+     * Tokens carrying drive.appdata for [app.kurumi.core.sync.DriveAppDataStore]. Never shows UI:
+     * when the scope is missing it stores the consent intent and throws [SyncNeedsPermission].
+     */
+    val syncTokens = object : TokenProvider {
+        override suspend fun accessToken(forceRefresh: Boolean): String {
+            if (forceRefresh) syncToken?.let { t -> withContext(Dispatchers.IO) { runCatching { GoogleAuthUtil.clearToken(context, t) } } }
+            val result = client.authorize(syncRequest).await()
+            if (result.hasResolution()) {
+                _syncConsent.value = result.pendingIntent
+                throw SyncNeedsPermission()
+            }
+            _syncConsent.value = null
+            return result.accessToken?.also { syncToken = it } ?: throw SyncNeedsPermission("No access token")
+        }
+    }
+
+    /** Call with the Intent returned from the sync consent screen; true when the scope is now granted. */
+    fun onSyncConsentResult(data: Intent?): Boolean =
+        runCatching { client.getAuthorizationResultFromIntent(data).accessToken != null }.getOrDefault(false)
+            .also { if (it) _syncConsent.value = null }
 
     private val mutex = Mutex()
     @Volatile private var cachedToken: String? = null
@@ -77,7 +110,9 @@ class GoogleDriveAuth(private val context: Context) : TokenProvider {
         }
         val result = client.authorize(request).await()
         if (result.hasResolution()) {
-            _state.value = AuthState.NeedsSignIn(result.pendingIntent)
+            // first sign-in: ask for the sync scope in the same consent so new users never see "Turn on sync"
+            val both = runCatching { client.authorize(syncRequest).await().pendingIntent }.getOrNull()
+            _state.value = AuthState.NeedsSignIn(both ?: result.pendingIntent)
             throw AuthRequiredException()
         }
         accept(result)
@@ -109,6 +144,7 @@ class GoogleDriveAuth(private val context: Context) : TokenProvider {
 
     companion object {
         const val DRIVE_READONLY = "https://www.googleapis.com/auth/drive.readonly"
+        const val DRIVE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
         /** Access tokens live 60 min; re-ask Play services (cheap, local) after 45. */
         private const val TOKEN_REUSE_MS = 45 * 60 * 1000L
     }

@@ -1,5 +1,6 @@
 package app.kurumi.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -10,6 +11,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "library_sections")
@@ -89,6 +92,8 @@ data class WatchProgressEntity(
     val durationMs: Long,
     val completed: Boolean,
     val updatedAt: Long,
+    /** Unwatched tombstone kept for sync (added in schema v3). */
+    @ColumnInfo(defaultValue = "0") val removed: Boolean = false,
 )
 
 @Dao
@@ -138,8 +143,8 @@ interface LibraryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWatchProgress(progress: WatchProgressEntity)
 
-    @Query("DELETE FROM watch_progress WHERE mediaItemId = :mediaItemId")
-    suspend fun deleteWatchProgressForItem(mediaItemId: String)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWatchProgressList(progress: List<WatchProgressEntity>)
 
     @Query("SELECT * FROM media_items WHERE posterUrl IS NULL AND matchLocked = 0")
     suspend fun getUnmatchedItems(): List<MediaItemEntity>
@@ -249,9 +254,19 @@ interface LibraryDao {
         EpisodeEntity::class,
         WatchProgressEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class KurumiDatabase : RoomDatabase() {
     abstract fun libraryDao(): LibraryDao
+
+    companion object {
+        /** v3 adds the watch-progress tombstone; existing rows stay live. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(MIGRATION_2_3_SQL)
+            }
+        }
+        const val MIGRATION_2_3_SQL = "ALTER TABLE watch_progress ADD COLUMN removed INTEGER NOT NULL DEFAULT 0"
+    }
 }

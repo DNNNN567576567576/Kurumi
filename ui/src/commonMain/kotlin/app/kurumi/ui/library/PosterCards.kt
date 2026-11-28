@@ -36,11 +36,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.kurumi.R
+import app.kurumi.ui.res.Res
+import app.kurumi.ui.res.px_tv
+import app.kurumi.ui.res.px_video
 import app.kurumi.core.model.ContinueWatchingEntry
 import app.kurumi.core.model.MediaItemWithSeasons
 import app.kurumi.ui.PixelIcon
@@ -64,7 +66,8 @@ import app.kurumi.ui.theme.hardShadow
 import app.kurumi.ui.theme.pressScale
 import app.kurumi.ui.theme.sharedPoster
 import app.kurumi.ui.theme.spineColorFor
-import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun ContinueWatchingRow(
@@ -80,7 +83,7 @@ fun ContinueWatchingRow(
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            itemsIndexed(entries, key = { _, it -> "${it.item.id}:${it.playFileId}" }) { index, cw ->
+            itemsIndexed(entries.distinctBy { "${it.item.id}:${it.playFileId}" }, key = { _, it -> "${it.item.id}:${it.playFileId}" }) { index, cw ->
                 val first = remember { seen?.add("cw:${cw.item.id}:${cw.playFileId}") ?: false }
                 ContinueWatchingCard(
                     entry = cw,
@@ -202,7 +205,7 @@ fun PosterCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     PixelIcon(
-                        painter = painterResource(if (item.isSeries) R.drawable.px_tv else R.drawable.px_video),
+                        painter = painterResource(if (item.isSeries) Res.drawable.px_tv else Res.drawable.px_video),
                         contentDescription = null,
                         modifier = Modifier.size(40.dp),
                     )
@@ -219,7 +222,7 @@ fun PosterCard(
 
             item.rating?.let { rating ->
                 SealStamp(
-                    "%.1f".format(Locale.US, rating), 30.dp, Modifier.align(Alignment.TopEnd).padding(5.dp),
+                    oneDecimal(rating), 30.dp, Modifier.align(Alignment.TopEnd).padding(5.dp),
                     animate = first, delayMs = delay + 180,
                 )
             }
@@ -251,4 +254,10 @@ fun PosterCard(
             KurumiTextDim,
         )
     }
+}
+
+/** "%.1f" without platform formatters: 7.25 -> "7.3", 8.0 -> "8.0". */
+internal fun oneDecimal(v: Double): String {
+    val t = (v * 10).roundToInt()
+    return (if (t < 0) "-" else "") + "${abs(t) / 10}.${abs(t) % 10}"
 }

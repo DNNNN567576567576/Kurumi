@@ -1,5 +1,6 @@
 package app.kurumi.desktop.data
 
+import app.kurumi.core.data.LibraryDedupe
 import app.kurumi.core.data.LibraryLocalDataSource
 import app.kurumi.core.model.EpisodeItem
 import app.kurumi.core.model.LibrarySection
@@ -168,9 +169,10 @@ class JsonLibraryLocalDataSource(
         updateSnapshot(snapshot.copy(watchProgress = updated))
     }
 
-    override suspend fun deleteWatchProgressForItem(mediaItemId: String) = mutex.withLock {
-        val updated = snapshot.watchProgress.filterNot { it.mediaItemId == mediaItemId }
-        updateSnapshot(snapshot.copy(watchProgress = updated))
+    /** One disk write for a whole sync batch (tombstones included). */
+    override suspend fun upsertWatchProgress(progress: List<WatchProgress>) = mutex.withLock {
+        val ids = progress.mapTo(HashSet()) { it.driveFileId }
+        updateSnapshot(snapshot.copy(watchProgress = snapshot.watchProgress.filterNot { it.driveFileId in ids } + progress))
     }
 
     override suspend fun replaceSectionContent(
@@ -220,8 +222,11 @@ class JsonLibraryLocalDataSource(
             }
         }
 
-        val otherItems = snapshot.items.filterNot { it.sectionFolderId == sectionFolderId }
-        val otherEps = snapshot.episodes.filterNot { it.sectionFolderId == sectionFolderId }
+        // The section scanned last owns a file also reachable from another section.
+        val itemIds = mergedItems.mapTo(HashSet()) { it.id }
+        val epIds = mergedEps.mapTo(HashSet()) { it.driveFileId }
+        val otherItems = snapshot.items.filterNot { it.sectionFolderId == sectionFolderId || it.id in itemIds }
+        val otherEps = snapshot.episodes.filterNot { it.sectionFolderId == sectionFolderId || it.driveFileId in epIds }
         val updatedSections = snapshot.sections.map {
             if (it.folderId == sectionFolderId) {
                 it.copy(
@@ -233,13 +238,8 @@ class JsonLibraryLocalDataSource(
             }
         }
 
-        updateSnapshot(
-            snapshot.copy(
-                sections = updatedSections,
-                items = otherItems + mergedItems,
-                episodes = otherEps + mergedEps,
-            ),
-        )
+        val (allItems, allEps) = LibraryDedupe.repair(otherItems + mergedItems, otherEps + mergedEps)
+        updateSnapshot(snapshot.copy(sections = updatedSections, items = allItems, episodes = allEps))
     }
 
     private fun updateSnapshot(next: DesktopSnapshot) {
@@ -273,9 +273,12 @@ class JsonLibraryLocalDataSource(
 
     private fun loadFromDisk(): DesktopSnapshot {
         if (!storageFile.exists()) return DesktopSnapshot()
-        return runCatching {
+        val loaded = runCatching {
             json.decodeFromString<DesktopSnapshot>(storageFile.readText())
         }.getOrDefault(DesktopSnapshot())
+        // Repair duplicates written by older versions (persisted on the next save).
+        val (items, eps) = LibraryDedupe.repair(loaded.items, loaded.episodes)
+        return loaded.copy(items = items, episodes = eps)
     }
 
     private fun saveToDisk(data: DesktopSnapshot) {

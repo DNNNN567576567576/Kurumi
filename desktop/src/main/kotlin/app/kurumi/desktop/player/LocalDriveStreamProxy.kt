@@ -39,7 +39,7 @@ class LocalDriveStreamProxy(
 
     private fun handleStreamRequest(exchange: HttpExchange) {
         try {
-            val fileId = exchange.requestURI.path.removePrefix("/stream/").trim()
+            val fileId = exchange.requestURI.path.removePrefix("/stream/").substringBefore('/').trim() // optional trailing /name.ext helps VLC pick the subtitle format
             if (fileId.isEmpty()) {
                 exchange.sendResponseHeaders(400, -1)
                 exchange.close()

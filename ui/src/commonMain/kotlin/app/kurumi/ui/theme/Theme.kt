@@ -6,17 +6,23 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import app.kurumi.R
+import app.kurumi.ui.res.Res
+import app.kurumi.ui.res.dela_gothic_one
+import app.kurumi.ui.res.space_mono_bold
+import app.kurumi.ui.res.space_mono_regular
+import app.kurumi.ui.res.zen_kaku_bold
+import app.kurumi.ui.res.zen_kaku_regular
+import org.jetbrains.compose.resources.Font
 
 // Midnight Video palette: ink background, lavender keys, magenta seals.
 val KurumiRed = Color(0xFFB69AFF)
@@ -87,51 +93,64 @@ private val KurumiColors = darkColorScheme(
     error = KurumiError,
 )
 
+// Compose Multiplatform resource fonts are loaded in composition, hence the @Composable getters.
+
 /** Dela Gothic One, display/headline/title styles; the face has a single weight. */
-val KurumiDisplay = FontFamily(Font(R.font.dela_gothic_one, FontWeight.Normal))
+val KurumiDisplay: FontFamily
+    @Composable get() = FontFamily(Font(Res.font.dela_gothic_one, FontWeight.Normal))
 
 /** Space Mono, labels and on-screen-display text. */
-val KurumiMono = FontFamily(
-    Font(R.font.space_mono_regular, FontWeight.Normal),
-    Font(R.font.space_mono_bold, FontWeight.Bold),
-)
+val KurumiMono: FontFamily
+    @Composable get() = FontFamily(
+        Font(Res.font.space_mono_regular, FontWeight.Normal),
+        Font(Res.font.space_mono_bold, FontWeight.Bold),
+    )
 
 /** Zen Kaku Gothic New, body copy. */
-private val Zen = FontFamily(
-    Font(R.font.zen_kaku_regular, FontWeight.Normal),
-    Font(R.font.zen_kaku_bold, FontWeight.Bold),
-)
+private val Zen: FontFamily
+    @Composable get() = FontFamily(
+        Font(Res.font.zen_kaku_regular, FontWeight.Normal),
+        Font(Res.font.zen_kaku_bold, FontWeight.Bold),
+    )
 
 private val Base = Typography()
 private val HardShadow = Shadow(Color(0xFF3A1E66), Offset(4f, 4f), blurRadius = 0f)
-private fun TextStyle.display(shadow: Boolean = true) =
-    copy(fontFamily = KurumiDisplay, fontWeight = FontWeight.Normal, letterSpacing = 0.sp, shadow = if (shadow) HardShadow else null)
-private fun TextStyle.zen() = copy(fontFamily = Zen)
-private fun TextStyle.mono() = copy(fontFamily = KurumiMono, letterSpacing = 0.5.sp)
+private fun TextStyle.display(f: FontFamily, shadow: Boolean = true) =
+    copy(fontFamily = f, fontWeight = FontWeight.Normal, letterSpacing = 0.sp, shadow = if (shadow) HardShadow else null)
+private fun TextStyle.zen(f: FontFamily) = copy(fontFamily = f)
+private fun TextStyle.mono(f: FontFamily) = copy(fontFamily = f, letterSpacing = 0.5.sp)
 
-private val KurumiTypography = Typography(
-    displayLarge = Base.displayLarge.display(),
-    displayMedium = Base.displayMedium.display(),
-    displaySmall = Base.displaySmall.display(),
-    headlineLarge = Base.headlineLarge.display(),
-    headlineMedium = Base.headlineMedium.display(),
-    headlineSmall = Base.headlineSmall.display(),
-    titleLarge = Base.titleLarge.display(shadow = false),
-    titleMedium = Base.titleMedium.display(shadow = false),
-    titleSmall = Base.titleSmall.zen(),
-    bodyLarge = Base.bodyLarge.zen(),
-    bodyMedium = Base.bodyMedium.zen(),
-    bodySmall = Base.bodySmall.zen(),
-    labelLarge = Base.labelLarge.mono(),
-    labelMedium = Base.labelMedium.mono(),
-    labelSmall = Base.labelSmall.mono(),
-)
+@Composable
+private fun kurumiTypography(): Typography {
+    val d = KurumiDisplay
+    val z = Zen
+    val m = KurumiMono
+    return remember(d, z, m) {
+        Typography(
+            displayLarge = Base.displayLarge.display(d),
+            displayMedium = Base.displayMedium.display(d),
+            displaySmall = Base.displaySmall.display(d),
+            headlineLarge = Base.headlineLarge.display(d),
+            headlineMedium = Base.headlineMedium.display(d),
+            headlineSmall = Base.headlineSmall.display(d),
+            titleLarge = Base.titleLarge.display(d, shadow = false),
+            titleMedium = Base.titleMedium.display(d, shadow = false),
+            titleSmall = Base.titleSmall.zen(z),
+            bodyLarge = Base.bodyLarge.zen(z),
+            bodyMedium = Base.bodyMedium.zen(z),
+            bodySmall = Base.bodySmall.zen(z),
+            labelLarge = Base.labelLarge.mono(m),
+            labelMedium = Base.labelMedium.mono(m),
+            labelSmall = Base.labelSmall.mono(m),
+        )
+    }
+}
 
 @Composable
 fun KurumiTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = KurumiColors,
-        typography = KurumiTypography,
+        typography = kurumiTypography(),
         content = { CompositionLocalProvider(LocalContentColor provides KurumiText, content = content) },
     )
 }

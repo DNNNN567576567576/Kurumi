@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -66,10 +67,10 @@ private val SpineColors = listOf(KurumiViolet, KurumiRed, KurumiPink, KurumiCrea
 private val ShadowInk = Color(0xFF07030B)
 
 /** Stable spine colour per title. */
-fun spineColorFor(key: String): Color = SpineColors[Math.floorMod(key.hashCode(), SpineColors.size)]
+fun spineColorFor(key: String): Color = SpineColors[key.hashCode().mod(SpineColors.size)]
 
 /** Fake catalogue number, e.g. No.017. */
-fun catalogNo(key: String): String = "No.%03d".format(Math.abs(key.hashCode().toLong()) % 1000)
+fun catalogNo(key: String): String = "No." + (abs(key.hashCode().toLong()) % 1000).toString().padStart(3, '0')
 
 /** Hard (unblurred) offset shadow: a solid rect [offset] right and down, drawn behind the content. */
 fun Modifier.hardShadow(offset: Dp = 3.dp, radius: Dp = 2.dp, color: Color = ShadowInk): Modifier = drawBehind {

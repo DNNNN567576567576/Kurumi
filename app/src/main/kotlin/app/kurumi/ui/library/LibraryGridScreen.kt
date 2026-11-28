@@ -1,5 +1,6 @@
 package app.kurumi.ui.library
 
+import app.kurumi.ui.res.*
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -48,18 +49,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.imageResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.kurumi.data.Shelf
+import app.kurumi.core.lists.Shelf
 import app.kurumi.R
 import app.kurumi.core.model.MediaType
 import app.kurumi.core.repository.ScanState
 import app.kurumi.core.ui.LibrarySortOption
 import app.kurumi.core.ui.LibraryUiState
+import app.kurumi.core.ui.LibraryError
 import app.kurumi.core.ui.LibraryViewModel
 import app.kurumi.ui.PixelIcon
 import app.kurumi.ui.theme.GlassCircle
@@ -78,6 +80,7 @@ fun LibraryGridScreen(
     onOpenDetails: (itemId: String) -> Unit,
     onPlay: (fileId: String, title: String) -> Unit,
     onOpenSettings: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
     var shelf by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Shelf?>(null) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -95,7 +98,7 @@ fun LibraryGridScreen(
             val driveItems = remember(state.allItems) { state.allItems.map { it.item } }
             CollectionsScreen(activeShelf, { shelf = it }, driveItems, onOpenDetails)
         } else {
-            LibraryHome(vm, state, seen, onOpenDetails, onPlay, onOpenSettings) { shelf = it }
+            LibraryHome(vm, state, seen, onOpenDetails, onPlay, onOpenSettings, onSignOut) { shelf = it }
         }
     }
 }
@@ -108,6 +111,7 @@ private fun LibraryHome(
     onOpenDetails: (itemId: String) -> Unit,
     onPlay: (fileId: String, title: String) -> Unit,
     onOpenSettings: () -> Unit,
+    onSignOut: () -> Unit,
     onShelf: (Shelf?) -> Unit,
 ) {
     var showSortMenu by remember { mutableStateOf(false) }
@@ -166,7 +170,7 @@ private fun LibraryHome(
                             searchOpen = false
                         }) {
                             PixelIcon(
-                                painter = painterResource(R.drawable.px_close),
+                                painter = painterResource(Res.drawable.px_close),
                                 contentDescription = "Close search",
                                 modifier = Modifier.size(22.dp),
                             )
@@ -185,11 +189,11 @@ private fun LibraryHome(
                             )
                         }
                         androidx.compose.material3.IconButton(onClick = { searchOpen = true }) {
-                            PixelIcon(painterResource(R.drawable.px_search), "Search", Modifier.size(22.dp))
+                            PixelIcon(painterResource(Res.drawable.px_search), "Search", Modifier.size(22.dp))
                         }
                         Box {
                             androidx.compose.material3.IconButton(onClick = { showSortMenu = true }) {
-                                PixelIcon(painterResource(R.drawable.px_sort_vertical), "Filter and sort", Modifier.size(22.dp),
+                                PixelIcon(painterResource(Res.drawable.px_sort_vertical), "Filter and sort", Modifier.size(22.dp),
                                     tint = if (state.selectedTypeFilter != null) KurumiRed else KurumiText)
                             }
                             DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false },
@@ -219,7 +223,7 @@ private fun LibraryHome(
                         )
                         GlassCircle(size = 40.dp, onClick = { cogTurns++; onOpenSettings() }) {
                             Image(
-                                ImageBitmap.imageResource(R.drawable.nav_settings),
+                                imageResource(Res.drawable.nav_settings),
                                 contentDescription = "Settings",
                                 modifier = Modifier.size(26.dp).graphicsLayer { rotationZ = if (reduced) 0f else cogAngle },
                                 filterQuality = FilterQuality.None,
@@ -255,7 +259,16 @@ private fun LibraryHome(
             if (state.items.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().height(320.dp)) {
-                        EmptyLibraryState(
+                        val err = state.error
+                        if (err != null && state.allItems.isEmpty()) {
+                            val auth = err is LibraryError.AuthRequired
+                            EmptyLibraryState(
+                                title = if (auth) "Signed out" else "Can't reach your Drive",
+                                subtitle = if (auth) "Your Google session expired." else (err as LibraryError.Other).message,
+                                primaryAction = "Try again" to vm::refresh,
+                                secondaryAction = if (auth) "Sign in again" to onSignOut else null,
+                            )
+                        } else EmptyLibraryState(
                             title = "Nothing here",
                             subtitle = "Try a different search or type.",
                             primaryAction = "Reset" to {
@@ -266,7 +279,7 @@ private fun LibraryHome(
                     }
                 }
             } else {
-                itemsIndexed(state.items, key = { _, it -> it.item.id }) { index, entry ->
+                itemsIndexed(state.items.distinctBy { it.item.id }, key = { _, it -> it.item.id }) { index, entry ->
                     val fid = entry.item.driveFileId
                     val prog = if (fid != null) state.progressByFileId[fid]?.fraction ?: 0f else 0f
                     PosterCard(

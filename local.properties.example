@@ -7,3 +7,8 @@ kurumi.driveRootFolder=Kurumi
 
 # TMDB API Read Access Token (v4 "Bearer" token). Used from Phase 3.
 tmdb.readToken=
+
+# Google "Desktop app" OAuth client for the Windows desktop app sign-in (Google Cloud Console >
+# Credentials > Create OAuth client ID > Desktop app). Read at build time by :desktop.
+desktopOAuthClientId=
+desktopOAuthClientSecret=

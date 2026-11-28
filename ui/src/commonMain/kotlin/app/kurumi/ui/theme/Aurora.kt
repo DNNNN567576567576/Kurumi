@@ -29,7 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import kotlin.random.Random
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
@@ -108,13 +109,10 @@ fun CinemaOverlay(modifier: Modifier = Modifier) {
     val scanlines = remember(density) {
         val h = (3 * density).roundToInt().coerceAtLeast(3)
         val line = density.roundToInt().coerceAtLeast(1)
-        val px = IntArray(h) { if (it < line) (26 shl 24) else 0 } // alpha 26/255 = 0.10 black
-        ShaderBrush(
-            ImageShader(
-                android.graphics.Bitmap.createBitmap(px, 1, h, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap(),
-                TileMode.Repeated, TileMode.Repeated,
-            ),
-        )
+        val tile = ImageBitmap(1, h)
+        // top [line] px of every [h] at alpha 26/255 = 0.10 black
+        androidx.compose.ui.graphics.Canvas(tile).drawRect(0f, 0f, 1f, line.toFloat(), Paint().apply { color = Color.Black.copy(alpha = 26 / 255f) })
+        ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated))
     }
     Canvas(modifier.fillMaxSize()) {
         drawRect(

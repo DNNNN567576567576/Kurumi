@@ -134,8 +134,8 @@ class RoomLibraryLocalDataSource(
         dao.upsertWatchProgress(progress.toEntity())
     }
 
-    override suspend fun deleteWatchProgressForItem(mediaItemId: String) {
-        dao.deleteWatchProgressForItem(mediaItemId)
+    override suspend fun upsertWatchProgress(progress: List<WatchProgress>) {
+        dao.upsertWatchProgressList(progress.map { it.toEntity() })
     }
 
     private fun groupSeasons(episodes: List<EpisodeItem>): List<SeasonGroup> =
@@ -268,6 +268,7 @@ class RoomLibraryLocalDataSource(
         durationMs = durationMs,
         completed = completed,
         updatedAt = updatedAt,
+        removed = removed,
     )
 
     private fun WatchProgress.toEntity() = WatchProgressEntity(
@@ -277,5 +278,6 @@ class RoomLibraryLocalDataSource(
         durationMs = durationMs,
         completed = completed,
         updatedAt = updatedAt,
+        removed = removed,
     )
 }

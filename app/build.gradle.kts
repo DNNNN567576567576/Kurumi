@@ -60,6 +60,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":ui"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -82,7 +83,6 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.datasource)
     implementation(libs.media3.ui)
-    implementation(libs.coil.compose)
 
     implementation(libs.play.services.auth)
 

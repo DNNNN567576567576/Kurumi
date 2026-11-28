@@ -27,7 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private class FakeLibraryLocalDataSource : LibraryLocalDataSource {
+internal class FakeLibraryLocalDataSource : LibraryLocalDataSource {
     private val sectionsFlow = MutableStateFlow<List<LibrarySection>>(emptyList())
     private val itemsBySection = mutableMapOf<String, List<MediaItem>>()
     private val episodesBySection = mutableMapOf<String, List<EpisodeItem>>()
@@ -120,9 +120,6 @@ private class FakeLibraryLocalDataSource : LibraryLocalDataSource {
         progressFlow.value = progressFlow.value + (progress.driveFileId to progress)
     }
 
-    override suspend fun deleteWatchProgressForItem(mediaItemId: String) {
-        progressFlow.value = progressFlow.value.filterValues { it.mediaItemId != mediaItemId }
-    }
 
     private fun rebuild() {
         val allItems = itemsBySection.values.flatten()
@@ -237,6 +234,18 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun `changing a section type drops items scanned under the old type`() = runTest {
+        val local = FakeLibraryLocalDataSource()
+        local.upsertSection(LibrarySection("f", "F", MediaType.MOVIE))
+        local.replaceSectionContent("f", listOf(MediaItem("movie:x", "f", MediaType.MOVIE, false, "X", "X")), emptyList(), 1L)
+        val drive = DriveApi(HttpClient(MockEngine { respond("{}", HttpStatusCode.OK) }), DriveCallExecutor(FakeTokenProvider(), RetryPolicy(jitterMs = 0), sleep = {}))
+        val repo = LibraryRepository(drive, local)
+        repo.addOrUpdateSection("f", "F", MediaType.TV_SHOW)
+        assertTrue(repo.observeLibrary().first().isEmpty())
+        assertEquals(MediaType.TV_SHOW, repo.observeSections().first().single().type)
+    }
+
+    @Test
     fun `direct videos in Kurumi root are scanned when no typed subfolders exist`() = runTest {
         val engine = MockEngine { request ->
             val q = request.url.parameters["q"].orEmpty()
@@ -321,6 +330,20 @@ class LibraryRepositoryTest {
         assertEquals(1, cwNextUp.size)
         assertEquals("ep-2", cwNextUp.first().playFileId)
         assertEquals(0f, cwNextUp.first().progress.fraction, 0.01f)
+
+        // Unwatch keeps a tombstone (for sync) that every UI read hides
+        repo.saveWatchProgress(driveFileId = "ep-2", mediaItemId = showId, positionMs = 300_000L, durationMs = 1_000_000L)
+        repo.setItemWatched(showId, watched = false)
+        assertTrue(repo.observeWatchProgress().first().isEmpty())
+        assertTrue(repo.observeContinueWatching().first().isEmpty())
+        assertEquals(0L, repo.getPlaybackContext("ep-2", "Fallback").resumePositionMs)
+        val all = repo.observeAllWatchProgress().first()
+        assertEquals(setOf("ep-1", "ep-2"), all.keys)
+        assertTrue(all.values.all { it.removed && it.updatedAt == 50000L })
+
+        // Watching again revives the entry
+        repo.saveWatchProgress(driveFileId = "ep-2", mediaItemId = showId, positionMs = 300_000L, durationMs = 1_000_000L)
+        assertEquals(setOf("ep-2"), repo.observeWatchProgress().first().keys)
     }
 
     @Test

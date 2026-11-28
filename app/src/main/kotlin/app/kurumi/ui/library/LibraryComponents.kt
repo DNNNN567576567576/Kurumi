@@ -1,12 +1,13 @@
 package app.kurumi.ui.library
 
+import app.kurumi.ui.res.*
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import app.kurumi.ui.theme.*
 
 import app.kurumi.ui.PixelIcon
 
 import androidx.compose.material3.Icon
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
@@ -66,7 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.imageResource
+import org.jetbrains.compose.resources.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -213,7 +214,7 @@ fun PosterThumbnail(
             )
         } else {
             PixelIcon(
-                painter = painterResource(if (isSeries) R.drawable.px_tv else R.drawable.px_video),
+                painter = painterResource(if (isSeries) Res.drawable.px_tv else Res.drawable.px_video),
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
             )
@@ -271,7 +272,7 @@ fun FixMatchDialog(
                     trailingIcon = {
                         IconButton(onClick = onSearch) {
                             PixelIcon(
-                                painter = painterResource(R.drawable.px_search),
+                                painter = painterResource(Res.drawable.px_search),
                                 contentDescription = "Search",
                                 modifier = Modifier.size(20.dp),
                             )
@@ -315,7 +316,7 @@ fun FixMatchDialog(
                                 .heightIn(max = 320.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            items(state.results, key = { it.externalId }) { candidate ->
+                            items(state.results.distinctBy { it.externalId }, key = { it.externalId }) { candidate ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -400,7 +401,7 @@ fun MetaBadgesRow(
         if (hasSubtitles) {
             GlassBadge {
                 PixelIcon(
-                    painter = painterResource(R.drawable.px_badge_captions),
+                    painter = painterResource(Res.drawable.px_badge_captions),
                     contentDescription = "Sidecar subtitles available",
                     modifier = Modifier.size(14.dp),
                 )

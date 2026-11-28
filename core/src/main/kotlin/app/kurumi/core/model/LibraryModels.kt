@@ -91,7 +91,8 @@ data class MediaItemWithSeasons(
 
 /**
  * Local watch progress per Drive video file.
- * Serializable so syncing a JSON snapshot to Drive's `appDataFolder` later is drop-in.
+ * [removed] is a tombstone (unwatched) kept so cross-device sync can merge by last-write-wins;
+ * [LibraryRepository] hides tombstones from every UI-facing read.
  */
 @Serializable
 data class WatchProgress(
@@ -101,6 +102,7 @@ data class WatchProgress(
     val durationMs: Long,
     val completed: Boolean,
     val updatedAt: Long,
+    val removed: Boolean = false,
 ) {
     val fraction: Float
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f

@@ -1,5 +1,6 @@
 package app.kurumi.ui
 
+import app.kurumi.ui.res.*
 import androidx.compose.ui.graphics.Color
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,7 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -129,11 +130,11 @@ fun SignInScreen(
                         onSignIn()
                     }
                 },
-                icon = R.drawable.px_cloud,
+                icon = painterResource(Res.drawable.px_cloud),
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "Kurumi only asks for read-only access.",
+                "Read-only access to your Drive, plus a private Kurumi folder for syncing progress.",
                 style = MaterialTheme.typography.bodySmall,
                 color = KurumiTextDim,
             )

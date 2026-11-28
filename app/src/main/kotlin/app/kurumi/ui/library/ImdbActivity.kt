@@ -1,5 +1,6 @@
 package app.kurumi.ui.library
 
+import app.kurumi.ui.res.*
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -25,17 +26,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kurumi.core.metadata.CatalogDetails
 import app.kurumi.core.metadata.MetadataCandidate
 import app.kurumi.core.metadata.PublicFallbackClient
-import app.kurumi.data.SavedTitle
-import app.kurumi.data.Shelf
-import app.kurumi.data.TitleLists
+import app.kurumi.core.lists.SavedTitle
+import app.kurumi.core.lists.Shelf
+import app.kurumi.core.lists.TitleLists
 import app.kurumi.R
 import app.kurumi.ui.PixelIcon
 import app.kurumi.ui.theme.*
 import androidx.compose.foundation.border
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -125,7 +126,7 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GlassCircle(size = 40.dp, onClick = ::back) {
-                PixelIcon(painter = painterResource(R.drawable.px_arrow_left), contentDescription = "Back",
+                PixelIcon(painter = painterResource(Res.drawable.px_arrow_left), contentDescription = "Back",
                     modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.weight(1f))
@@ -145,7 +146,7 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
                 TextButton(onClick = { attempt++ }) { Text("Retry") }
             }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp)) {
-                items(results, key = { it.externalId }) { film ->
+                items(results.distinctBy { it.externalId }, key = { it.externalId }) { film ->
                     Row(Modifier.fillMaxWidth().clickable {
                         pickedJson = Json.encodeToString(film)
                         selected = film.externalId.removePrefix("imdb:")
@@ -268,7 +269,7 @@ private fun Catalog(source: SavedTitle?, defaultShelf: Shelf, rematch: Boolean, 
                             PillLabel(existing?.takeIf { it.imdbId == id }?.shelf?.label ?: "Save to list")
                         }
                         DropdownMenu(menu, { menu = false }) {
-                            app.kurumi.data.visibleShelves.forEach { group ->
+                            app.kurumi.core.lists.visibleShelves.forEach { group ->
                                 DropdownMenuItem(text = { Text(group.label) }, onClick = {
                                     val base = existing ?: source ?: SavedTitle(title = title)
                                     store.save(base.copy(title = title, imdbId = id, year = year, shelf = group, posterUrl = poster, imdbRating = rating))

@@ -1,5 +1,6 @@
 package app.kurumi.ui.player
 
+import app.kurumi.ui.res.*
 import app.kurumi.ui.theme.GlassCircle
 import app.kurumi.ui.theme.GlassPill
 import app.kurumi.ui.theme.GradientButton
@@ -42,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import app.kurumi.ui.PixelIcon
 
 import androidx.compose.material3.Icon
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 
 import android.app.Activity
 import android.app.PictureInPictureParams
@@ -85,7 +86,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
+import org.jetbrains.compose.resources.imageResource
 import androidx.compose.ui.text.font.FontFamily
 import app.kurumi.R
 import androidx.compose.runtime.Composable
@@ -263,10 +264,10 @@ fun PlayerScreen(
         // Gesture feedback pill
         gestureHudText?.let { text ->
             val hudIcon = when {
-                text.startsWith("⏪") -> R.drawable.px_undo
-                text.startsWith("⏩") -> R.drawable.px_redo
-                text.startsWith("Volume") -> R.drawable.px_headphone
-                else -> R.drawable.px_sun
+                text.startsWith("⏪") -> Res.drawable.px_undo
+                text.startsWith("⏩") -> Res.drawable.px_redo
+                text.startsWith("Volume") -> Res.drawable.px_headphone
+                else -> Res.drawable.px_sun
             }
             val hudLabel = text.removePrefix("⏪").removePrefix("⏩").trim()
             Row(
@@ -442,7 +443,7 @@ private fun PlayerControlsOverlay(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlassCircle(size = 40.dp, onClick = onBack) {
-                PixelIcon(painter = painterResource(R.drawable.px_arrow_left),
+                PixelIcon(painter = painterResource(Res.drawable.px_arrow_left),
                     contentDescription = "Back",
                     modifier = Modifier.size(24.dp),
                 )
@@ -460,19 +461,19 @@ private fun PlayerControlsOverlay(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassCircle(size = 40.dp, onClick = onOpenTracks) {
-                    PixelIcon(painter = painterResource(R.drawable.px_badge_captions),
+                    PixelIcon(painter = painterResource(Res.drawable.px_badge_captions),
                         contentDescription = "Audio & Subtitles",
                         modifier = Modifier.size(24.dp),
                     )
                 }
                 GlassCircle(size = 40.dp, onClick = onOpenSpeed) {
-                    PixelIcon(painter = painterResource(R.drawable.px_speed_fast),
+                    PixelIcon(painter = painterResource(Res.drawable.px_speed_fast),
                         contentDescription = "Playback speed",
                         modifier = Modifier.size(24.dp),
                     )
                 }
                 GlassCircle(size = 40.dp, onClick = onEnterPip) {
-                    PixelIcon(painter = painterResource(R.drawable.px_picture_in_picture),
+                    PixelIcon(painter = painterResource(Res.drawable.px_picture_in_picture),
                         contentDescription = "Picture in Picture",
                         modifier = Modifier.size(24.dp),
                     )
@@ -487,7 +488,7 @@ private fun PlayerControlsOverlay(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlassCircle(size = 58.dp, onClick = onSeekBack) {
-                PixelIcon(painter = painterResource(R.drawable.px_undo),
+                PixelIcon(painter = painterResource(Res.drawable.px_undo),
                     contentDescription = "Rewind 10 seconds",
                     modifier = Modifier.size(34.dp),
                 )
@@ -502,7 +503,7 @@ private fun PlayerControlsOverlay(
                         strokeWidth = 3.dp,
                     )
                 } else {
-                    PixelIcon(painter = painterResource(if (state.isPlaying) R.drawable.px_pause else R.drawable.px_play),
+                    PixelIcon(painter = painterResource(if (state.isPlaying) Res.drawable.px_pause else Res.drawable.px_play),
                         contentDescription = if (state.isPlaying) "Pause" else "Play",
                         modifier = Modifier.size(40.dp),
                     )
@@ -510,7 +511,7 @@ private fun PlayerControlsOverlay(
             }
 
             GlassCircle(size = 58.dp, onClick = onSeekForward) {
-                PixelIcon(painter = painterResource(R.drawable.px_redo),
+                PixelIcon(painter = painterResource(Res.drawable.px_redo),
                     contentDescription = "Forward 10 seconds",
                     modifier = Modifier.size(32.dp),
                 )
@@ -578,7 +579,7 @@ private fun PlayerControlsOverlay(
                     }
                     if (state.nextEpisode != null) {
                         GlassPill(onClick = onNextEpisode) {
-                            PixelIcon(painter = painterResource(R.drawable.px_forward),
+                            PixelIcon(painter = painterResource(Res.drawable.px_forward),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -709,7 +710,7 @@ private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
         )
         if (selected) {
             PixelIcon(
-                painter = painterResource(R.drawable.px_check),
+                painter = painterResource(Res.drawable.px_check),
                 contentDescription = "Selected",
                 modifier = Modifier.size(20.dp),
             )

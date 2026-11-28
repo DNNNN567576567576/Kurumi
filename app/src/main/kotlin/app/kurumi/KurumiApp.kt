@@ -15,6 +15,11 @@ import app.kurumi.core.metadata.PublicFallbackClient
 import app.kurumi.core.metadata.TmdbClient
 import app.kurumi.core.repository.LibraryRepository
 import app.kurumi.core.settings.LibrarySettings
+import app.kurumi.core.sync.DriveAppDataStore
+import app.kurumi.core.sync.SyncManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import app.kurumi.core.ui.BrowserViewModel
 import app.kurumi.core.ui.DetailsViewModel
 import app.kurumi.core.ui.LibraryViewModel
@@ -25,10 +30,13 @@ import app.kurumi.data.db.RoomLibraryLocalDataSource
 import app.kurumi.player.DriveDataSource
 import app.kurumi.player.DriveDataSourceFactory
 import app.kurumi.player.PlayerViewModel
-import coil.ImageLoader
-import coil.ImageLoaderFactory
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.memory.MemoryCache
+import coil3.request.crossfade
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.android.ext.koin.androidApplication
@@ -38,25 +46,26 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-class KurumiApp : Application(), ImageLoaderFactory {
+class KurumiApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         startKoin {
             androidContext(this@KurumiApp)
             modules(appModule)
         }
+        Thread { cacheDir.resolve("image_cache").deleteRecursively() }.start() // leftover Coil 2 disk cache
     }
 
-    override fun newImageLoader(): ImageLoader =
-        ImageLoader.Builder(this)
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
             .memoryCache {
-                MemoryCache.Builder(this)
-                    .maxSizePercent(0.25)
+                MemoryCache.Builder()
+                    .maxSizePercent(context, 0.25)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(cacheDir.resolve("image_cache"))
+                    .directory(cacheDir.resolve("image_cache_v3")) // Coil 3 cache; the old Coil 2 "image_cache" dir is dropped in onCreate
                     .maxSizeBytes(2L * 1024 * 1024 * 1024) // posters are small; effectively "as much as needed"
                     .build()
             }
@@ -66,7 +75,18 @@ class KurumiApp : Application(), ImageLoaderFactory {
 
 val appModule = module {
     single { GoogleDriveAuth(androidContext()) } bind TokenProvider::class
-    single { app.kurumi.data.TitleLists(androidContext()) }
+    single {
+        val ctx = androidContext()
+        app.kurumi.core.lists.TitleLists(
+            store = app.kurumi.data.PrefsTitleListStore(ctx),
+            // first launch only: seed the watchlist from the bundled list
+            seed = {
+                ctx.resources.openRawResource(R.raw.watchlist).bufferedReader().useLines { lines ->
+                    lines.map { it.trim().removePrefix("\uFEFF") }.filter { it.isNotEmpty() }.toList()
+                }
+            },
+        )
+    }
     single { HttpClient(OkHttp) }
     single { DriveCallExecutor(get()) }
     single { DriveApi(get(), get()) }
@@ -95,7 +115,11 @@ val appModule = module {
             androidContext(),
             KurumiDatabase::class.java,
             "kurumi.db",
-        ).fallbackToDestructiveMigration().build()
+        )
+            .addMigrations(KurumiDatabase.MIGRATION_2_3)
+            // only the pre-release v1 schema has no migration path; never wipe v2+ (watch progress)
+            .fallbackToDestructiveMigrationFrom(1)
+            .build()
     }
     single { get<KurumiDatabase>().libraryDao() }
     single<LibraryLocalDataSource> { RoomLibraryLocalDataSource(get()) }
@@ -113,7 +137,16 @@ val appModule = module {
         )
     }
 
-    viewModel { AuthViewModel(get()) }
+    single {
+        SyncManager(
+            remote = DriveAppDataStore(get(), DriveCallExecutor(get<GoogleDriveAuth>().syncTokens)),
+            repository = get(),
+            titleLists = get(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        ).also { it.watchLocalChanges() }
+    }
+
+    viewModel { AuthViewModel(get(), get()) }
     viewModel { LibraryViewModel(get()) }
     viewModel { params -> DetailsViewModel(params.get(0), get()) }
     viewModel { SettingsViewModel(get(), get()) }
