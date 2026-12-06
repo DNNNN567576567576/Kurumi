@@ -6,7 +6,7 @@ Written 2026-10-27 at the end of a long design/cleanup session. Read this first,
 
 Kurumi is a private Android app (Kotlin, Jetpack Compose, Media3) for watching movies and TV shows hosted on cloud storage. Today that is Google Drive only. Style target: **cute Kuromi/pixel-art character + premium, professional, clean**. No gimmicks.
 
-- Project: `C:\Users\davit\Desktop\Kurumi` (modules: `:core` pure Kotlin, `:app` Android, `:desktop` Compose Desktop + VLC).
+- Project: `<repo folder>` (modules: `:core` pure Kotlin, `:app` Android, `:desktop` Compose Desktop + VLC).
 - Package `app.kurumi`, minSdk 26, targetSdk 35.
 - Phone used for testing: Samsung Galaxy S25 Ultra, adb serial `R5GYC530QBV`, screen 1440x3120.
 - State at handoff: debug + release build clean, `:core:test` and `:desktop:test` pass, debug APK installed and launching. Release APK is 4.9 MB (R8 on). **Nothing is committed to git.**
@@ -14,14 +14,14 @@ Kurumi is a private Android app (Kotlin, Jetpack Compose, Media3) for watching m
 ## 2. How to build, test, look at the app
 
 ```
-cd C:\Users\davit\Desktop\Kurumi
+cd <repo folder>
 .\gradlew.bat :core:test                       # unit tests (parser, drive client, matcher, repository)
 .\gradlew.bat :app:installDebug                # builds + installs on the connected phone
 .\gradlew.bat :app:assembleRelease             # minified release APK
 .\gradlew.bat :desktop:test                    # desktop module
 ```
 
-adb: `C:\Users\davit\AppData\Local\Microsoft\WinGet\Packages\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\platform-tools\adb.exe`
+adb: `adb` (on PATH, e.g. installed via `winget install Google.PlatformTools`)
 
 Screenshot recipe (the only one that works): `adb shell screencap -p /sdcard/x.png` then `adb pull /sdcard/x.png <dest>`.
 Do NOT use `adb exec-out screencap > file.png` from PowerShell: it corrupts the PNG.
