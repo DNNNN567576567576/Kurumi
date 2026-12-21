@@ -76,7 +76,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Kurumi"
-            packageVersion = "1.0.0"
+            packageVersion = "1.0.6"
             description = "Kurumi — your Google Drive movie and TV library"
             vendor = "Kurumi"
             // Over-include: suggestRuntimeModules misses reflective/ServiceLoader users (TLS EC, DNS, JDBC-ish libs).

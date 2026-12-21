@@ -235,6 +235,12 @@ private fun ImdbDetails(
                 }
             }
         }
+        if (!rematch && source?.driveItemId == null && id.matches(Regex("tt[0-9]+")) &&
+            (picked?.isSeries ?: source?.isSeries ?: detailsCache[id]?.type?.let { it == "series" }) == false
+        ) item {
+            DownloadProgressPanel(graph, nav, id)
+        }
+        if (!rematch && (picked?.isSeries ?: source?.isSeries ?: (detailsCache[id]?.type == "series")) && title.isNotBlank()) item { TvPicker(graph, id, title, film?.videos.orEmpty()) }
         source?.driveItemId?.let { itemId ->
             item {
                 GradientButton(

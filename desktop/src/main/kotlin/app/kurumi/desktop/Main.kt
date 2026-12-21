@@ -67,7 +67,15 @@ import okio.Path.Companion.toOkioPath
 import java.awt.Dimension
 import java.io.File
 
-fun main() = application {
+fun main(args: Array<String>) {
+    if(args.size == 2 && args[0] == "--manage-helper") {
+        LocalHelper.valueOf(args[1]).supervise()
+        return
+    }
+    openDesktop()
+}
+
+private fun openDesktop() = application {
     val graph = remember { AppGraph() }
     DisposableEffect(Unit) { onDispose { graph.close() } }
     val nav = remember { Navigator() }

@@ -17,5 +17,9 @@ data class CatalogDetails(
     val genres: List<String>? = null,
     val cast: List<String>? = null,
     val director: List<String>? = null,
+    val videos: List<CatalogEpisode>? = null,
     val releaseInfo: String? = null,
 )
+
+@Serializable
+data class CatalogEpisode(val season: Int? = null, val episode: Int? = null, val name: String? = null, val title: String? = null, val released: String? = null)

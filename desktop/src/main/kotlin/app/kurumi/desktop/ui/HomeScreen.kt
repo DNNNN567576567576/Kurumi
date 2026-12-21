@@ -249,6 +249,7 @@ fun HomeScreen(
                 }
             }
 
+            item(key = "downloads", span = { GridItemSpan(maxLineSpan) }) { DownloadProgressPanel(graph, nav) }
             if (state.searchQuery.isEmpty() && state.continueWatching.isNotEmpty()) {
                 item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
                     ContinueWatchingRow(

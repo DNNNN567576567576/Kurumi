@@ -58,3 +58,11 @@ The root name can be changed with `kurumi.driveRootFolder` in `local.properties`
 - **Android Studio** (recommended, free): <https://developer.android.com/studio> → open the `Kurumi` folder.
 - Or command line: JDK 17 + Android SDK (already installed at `%LOCALAPPDATA%\Android\Sdk`).
 - Phone: Settings → About phone → tap *Build number* 7× → Developer options → **USB debugging** on.
+
+## Movie downloads on Windows
+
+Kurumi Desktop can request a movie from your local Radarr installation by IMDb ID. In Radarr, configure your own indexers and download client and enable completed download handling; only download content you have the rights to. Set the Radarr movie root to a Google Drive for desktop synced folder and add that same folder as a Movies section in Kurumi. Keep the torrent client's incomplete and completed download directories outside the synced library so Radarr imports only completed movies.
+
+In Windows user environment variables, set `KURUMI_RADARR_API_KEY` to the key in Radarr Settings → General. Set `KURUMI_RADARR_PROFILE` to your exact Radarr quality profile name if multiple profiles exist. If multiple movie roots exist, set `KURUMI_RADARR_ROOT` to the exact synced root path shown in Radarr. Optionally set `KURUMI_RADARR_URL` if Radarr is not at http://localhost:7878. Restart Kurumi after changing these settings.
+
+Open a movie in the desktop IMDb catalog and click Download. Follow the transfer on the movie page or in Downloads on the home screen. Kurumi displays the transferred and remaining sizes and the ETA when reported. Keep the PC and background services running until Google Drive finishes syncing. Refresh the Movies section in Kurumi and open the movie to play. A search can finish without an eligible release. Movies already managed by Radarr retain their configured destination.
